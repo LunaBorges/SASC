@@ -1,4 +1,6 @@
 import sqlite3
+from flask_sqlalchemy import SQLAlchemy
+
 
 def init_db():
     conn = sqlite3.connect('database.db')
@@ -53,3 +55,22 @@ def init_db():
 if __name__ == '__main__':
     init_db()
     print("Banco de dados 'database.db' criado com sucesso.")
+
+    from flask_sqlalchemy import SQLAlchemy
+
+db = SQLAlchemy()
+
+class Client(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    phone = db.Column(db.String(30))
+    email = db.Column(db.String(120))
+
+class Professional(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+
+class Service(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    duration_minutes = db.Column(db.Integer, nullable=False)
