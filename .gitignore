@@ -1,0 +1,12 @@
+# Python cache
+__pycache__/
+*.pyc 
+
+# Ambiente virtual
+venv/
+
+# Banco de dados 
+database.db 
+
+# App.py no lugar errado
+app/templates/app.py
