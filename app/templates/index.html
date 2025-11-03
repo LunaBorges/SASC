@@ -6,8 +6,28 @@
 </head>
 <body>
     <h1>Bem-vindo ao Sistema de Agendamento do Salão de Cabeleireiro (SASC)</h1>
+    
+    {% if 'user_id' in session %}
+        <h3>Olá, {{ session.user_name }}!</h3>
+        <p><a href="{{ url_for('logout') }}">Sair (Logout)</a></p>
+    
+    {% else %}
+        <h3>Você não está logado.</h3>
+        <p><a href="{{ url_for('login') }}">Fazer Login</a></p>
+    {% endif %}
+    
     <p>Projeto em construção!</p>
+    <hr> 
+    
+    <h3>Links do Cliente:</h3>
+    <p><a href="{{ url_for('agendar') }}">Fazer um novo Agendamento</a></p>
+    <p><a href="{{ url_for('cadastro_cliente') }}">Cadastrar novo Cliente</a></p>
+    
+    <hr>
 
-<a href="{{ url_for('cadastro_servico') }}">Cadastrar Serviço</a>
+    <h3>Links de Administração:</h3>
+    <p><a href="{{ url_for('cadastro_profissional') }}">Cadastrar Profissional</a></p>
+    <p><a href="{{ url_for('cadastro_servico') }}">Cadastrar Serviço</a></p>
+    
 </body>
 </html>
