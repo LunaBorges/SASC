@@ -179,3 +179,35 @@ def init_routes(app):
         profissionais = Funcionario.query.all()
         
         return render_template('agendar.html', servicos=servicos, profissionais=profissionais)
+
+# --- Rota de Listar Agendamentos (RF06) ---
+    @app.route('/meus_agendamentos')
+    def meus_agendamentos():
+        # 1. Verifica se o cliente está logado
+        if 'user_id' not in session:
+            flash('Você precisa estar logado para ver seus agendamentos.', 'error')
+            return redirect(url_for('login'))
+
+        # 2. Busca os agendamentos do cliente logado no banco de dados
+        id_cliente_logado = session['user_id']
+        
+        # Query avançada:
+        # Busca agendamentos E, ao mesmo tempo, já "carrega" os dados
+        # do serviço e do funcionário ligados a ele.
+        # Ordena pelos mais recentes primeiro.
+        agendamentos_do_cliente = Agendamento.query.filter_by(id_cliente=id_cliente_logado)\
+                                               .join(Servico)\
+                                               .join(Funcionario)\
+                                               .add_columns(
+                                                   Agendamento.data_agendamento,
+                                                   Agendamento.hora_agendamento,
+                                                   Agendamento.status,
+                                                   Servico.nome_servico,
+                                                   Funcionario.nome.label('nome_funcionario')
+                                               )\
+                                               .order_by(Agendamento.data_agendamento.desc(), Agendamento.hora_agendamento.desc())\
+                                               .all()
+
+        # 3. Manda a lista de agendamentos para o HTML
+        return render_template('meus_agendamentos.html', agendamentos=agendamentos_do_cliente) 
+    

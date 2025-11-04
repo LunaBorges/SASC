@@ -19,15 +19,17 @@
     <p>Projeto em construção!</p>
     <hr> 
     
-    <h3>Links do Cliente:</h3>
-    <p><a href="{{ url_for('agendar') }}">Fazer um novo Agendamento</a></p>
-    <p><a href="{{ url_for('cadastro_cliente') }}">Cadastrar novo Cliente</a></p>
-    
-    <hr>
 
     <h3>Links de Administração:</h3>
     <p><a href="{{ url_for('cadastro_profissional') }}">Cadastrar Profissional</a></p>
     <p><a href="{{ url_for('cadastro_servico') }}">Cadastrar Serviço</a></p>
     
+    <h3>Links do Cliente:</h3>
+    <p><a href="{{ url_for('agendar') }}">Fazer um novo Agendamento</a></p>
+    
+    <p><a href="{{ url_for('meus_agendamentos') }}">Ver Meus Agendamentos (RF06)</a></p>
+    
+    <p><a href="{{ url_for('cadastro_cliente') }}">Cadastrar novo Cliente</a></p>
+
 </body>
 </html>
