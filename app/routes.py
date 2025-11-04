@@ -106,14 +106,36 @@ def init_routes(app):
         return render_template('cadastro_servico.html')
     
     # --- Rota de Cadastro de Profissional (RF03) ---
+    # (ATUALIZADO com email, senha e criptografia)
     @app.route('/cadastro_profissional', methods=['GET', 'POST'])
     def cadastro_profissional():
-        # (O código do cadastro de profissional continua o mesmo...)
         if request.method == 'POST':
+            # 1. Pega os dados do formulário
             nome = request.form.get('nome')
+            email = request.form.get('email')
+            senha = request.form.get('senha')
             especialidade = request.form.get('especialidade')
             telefone = request.form.get('telefone')
-            novo_profissional = Funcionario(nome=nome, especialidade=especialidade, telefone=telefone)
+
+            # 2. Verifica se o email já existe
+            profissional_existente = Funcionario.query.filter_by(email=email).first()
+            if profissional_existente:
+                flash('Este e-mail já está cadastrado para outro profissional.', 'error')
+                return redirect(url_for('cadastro_profissional'))
+
+            # 3. Criptografa a senha (RNF04) 
+            senha_hash = generate_password_hash(senha)
+
+            # 4. Cria o novo profissional
+            novo_profissional = Funcionario(
+                nome=nome,
+                email=email,
+                senha=senha_hash,
+                especialidade=especialidade,
+                telefone=telefone
+            )
+
+            # 5. Salva no banco de dados
             try:
                 db.session.add(novo_profissional)
                 db.session.commit()
@@ -122,8 +144,10 @@ def init_routes(app):
             except Exception as e:
                 db.session.rollback()
                 flash(f'Erro ao cadastrar profissional: {e}', 'error')
-        return render_template('profissionais.html')
 
+        # Se o método for GET, apenas mostra a página
+        return render_template('profissionais.html') 
+    
     # --- ROTA DE AGENDAMENTO (RF04) ---
     # (ATUALIZADO PARA USAR O LOGIN)
     @app.route('/agendar', methods=['GET', 'POST'])
@@ -191,14 +215,14 @@ def init_routes(app):
         # 2. Busca os agendamentos do cliente logado no banco de dados
         id_cliente_logado = session['user_id']
         
-        # Query avançada:
-        # Busca agendamentos E, ao mesmo tempo, já "carrega" os dados
-        # do serviço e do funcionário ligados a ele.
-        # Ordena pelos mais recentes primeiro.
+
         agendamentos_do_cliente = Agendamento.query.filter_by(id_cliente=id_cliente_logado)\
                                                .join(Servico)\
                                                .join(Funcionario)\
                                                .add_columns(
+                                                   # --- MUDANÇA AQUI ---
+                                                   Agendamento.id_agendamento, # Precisamos do ID para o botão "Cancelar"
+                                                   # --- FIM DA MUDANÇA ---
                                                    Agendamento.data_agendamento,
                                                    Agendamento.hora_agendamento,
                                                    Agendamento.status,
@@ -211,3 +235,120 @@ def init_routes(app):
         # 3. Manda a lista de agendamentos para o HTML
         return render_template('meus_agendamentos.html', agendamentos=agendamentos_do_cliente) 
     
+    # --- Rota de Cancelar Agendamento (RF07) ---
+    @app.route('/cancelar_agendamento/<int:agendamento_id>', methods=['POST'])
+    def cancelar_agendamento(agendamento_id):
+        # 1. Verifica se o cliente está logado
+        if 'user_id' not in session:
+            flash('Você precisa estar logado para cancelar.', 'error')
+            return redirect(url_for('login'))
+
+        # 2. Encontra o agendamento no banco de dados
+        agendamento_para_cancelar = Agendamento.query.get(agendamento_id)
+
+        # 3. Verifica se o agendamento existe e se pertence ao usuário logado
+        if not agendamento_para_cancelar:
+            flash('Agendamento não encontrado.', 'error')
+        elif agendamento_para_cancelar.id_cliente != session['user_id']:
+            flash('Você não tem permissão para cancelar este agendamento.', 'error')
+        else:
+            # 4. Se tudo estiver OK, cancela o agendamento
+            try:
+                agendamento_para_cancelar.status = 'Cancelado'
+                db.session.commit()
+                flash('Agendamento cancelado com sucesso.', 'success')
+            except Exception as e:
+                db.session.rollback()
+                flash(f'Erro ao cancelar: {e}', 'error')
+        
+        # 5. Volta para a página "Meus Agendamentos"
+        return redirect(url_for('meus_agendamentos')) 
+    
+    # --- Rota de Editar Agendamento (RF08) - PASSO 1: Carregar a Página ---
+    @app.route('/editar_agendamento/<int:agendamento_id>', methods=['GET'])
+    def editar_agendamento(agendamento_id):
+        # 1. Verifica se o cliente está logado
+        if 'user_id' not in session:
+            flash('Você precisa estar logado para editar.', 'error')
+            return redirect(url_for('login'))
+
+        # 2. Encontra o agendamento no banco de dados
+        agendamento = Agendamento.query.get(agendamento_id)
+
+        # 3. Verifica se o agendamento existe e se pertence ao usuário logado
+        if not agendamento:
+            flash('Agendamento não encontrado.', 'error')
+            return redirect(url_for('meus_agendamentos'))
+        if agendamento.id_cliente != session['user_id']:
+            flash('Você não tem permissão para editar este agendamento.', 'error')
+            return redirect(url_for('meus_agendamentos'))
+        
+        # 4. Busca as listas de serviços e profissionais (para os dropdowns)
+        servicos = Servico.query.all()
+        profissionais = Funcionario.query.all()
+
+        # 5. Envia o agendamento e as listas para um NOVO HTML
+        return render_template('editar_agendamento.html', 
+                               agendamento=agendamento, 
+                               servicos=servicos, 
+                               profissionais=profissionais) 
+    
+    # --- Rota de Editar Agendamento (RF08) - PASSO 2: Salvar a Atualização ---
+    @app.route('/atualizar_agendamento/<int:agendamento_id>', methods=['POST'])
+    def atualizar_agendamento(agendamento_id):
+        # 1. Verifica se o cliente está logado
+        if 'user_id' not in session:
+            flash('Você precisa estar logado para atualizar.', 'error')
+            return redirect(url_for('login'))
+
+        # 2. Encontra o agendamento que o cliente está editando
+        agendamento = Agendamento.query.get(agendamento_id)
+
+        # 3. Verifica se ele existe e pertence ao cliente
+        if not agendamento:
+            flash('Agendamento não encontrado.', 'error')
+            return redirect(url_for('meus_agendamentos'))
+        if agendamento.id_cliente != session['user_id']:
+            flash('Você não tem permissão para editar este agendamento.', 'error')
+            return redirect(url_for('meus_agendamentos'))
+
+        # 4. Pega os novos dados do formulário
+        id_servico = request.form.get('servico')
+        id_funcionario = request.form.get('funcionario')
+        data_str = request.form.get('data')
+        hora_str = request.form.get('hora')
+        
+        # 5. Converte data e hora
+        data_agendamento = datetime.strptime(data_str, '%Y-%m-%d').date()
+        hora_agendamento = datetime.strptime(hora_str, '%H:%M').time()
+
+        # --- VERIFICAÇÃO DE CONFLITO (RF05) ---
+        agendamento_existente = Agendamento.query.filter_by(
+            id_funcionario=int(id_funcionario),
+            data_agendamento=data_agendamento,
+            hora_agendamento=hora_agendamento
+        ).filter(
+            # IMPORTANTE: Exclui o próprio agendamento que estamos editando da checagem
+            Agendamento.id_agendamento != agendamento_id 
+        ).first()
+
+        if agendamento_existente:
+            flash('ERRO (RF05): Este profissional já possui outro agendamento neste dia e horário.', 'error')
+            # Redireciona de volta para a página de EDIÇÃO
+            return redirect(url_for('editar_agendamento', agendamento_id=agendamento_id))
+
+        # 6. Se passou na verificação, ATUALIZA o agendamento
+        try:
+            agendamento.id_servico = int(id_servico)
+            agendamento.id_funcionario = int(id_funcionario)
+            agendamento.data_agendamento = data_agendamento
+            agendamento.hora_agendamento = hora_agendamento
+            agendamento.status = 'Confirmado' # Caso esteja editando um cancelado
+            
+            db.session.commit() # Salva as mudanças
+            flash('Agendamento atualizado com sucesso!', 'success')
+            return redirect(url_for('meus_agendamentos')) # Volta para a lista
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Erro ao atualizar: {e}', 'error')
+            return redirect(url_for('editar_agendamento', agendamento_id=agendamento_id))

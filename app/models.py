@@ -17,16 +17,19 @@ class Cliente(db.Model):
 class Funcionario(db.Model):
     __tablename__ = 'funcionarios' # Nome da tabela no banco
     
-    # Colunas da Tabela 14
-    id_funcionario = db.Column(db.Integer, primary_key=True) # "id_funcionario, Inteiro, Chave Primária"
-    nome = db.Column(db.String(100), nullable=False) # "nome, Texto, 100, Obrigatório"
-    especialidade = db.Column(db.String(100)) # "especialidade, Texto, 100, Opcional"
-    telefone = db.Column(db.String(20)) # "telefone, Texto, 20, Opcional"
+    # Colunas da Tabela 14 
+    id_funcionario = db.Column(db.Integer, primary_key=True) 
+    nome = db.Column(db.String(100), nullable=False) 
+    especialidade = db.Column(db.String(100)) 
+    telefone = db.Column(db.String(20)) 
 
-    # Relação com Agendamento (Um funcionário pode ter vários agendamentos)
-    # Baseado no MER
+    # --- NOVAS COLUNAS PARA LOGIN (Baseado no Caso de Uso Tabela 9)  ---
+    email = db.Column(db.String(100), unique=True, nullable=False)
+    senha = db.Column(db.String(200), nullable=False) # String longa para a senha criptografada
+    # --- FIM DAS NOVAS COLUNAS ---
+
+    # Relação com Agendamento
     agendamentos = db.relationship('Agendamento', back_populates='funcionario')
-
 class Servico(db.Model):
     __tablename__ = 'servicos' # Nome da tabela no banco
     

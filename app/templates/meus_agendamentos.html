@@ -17,29 +17,59 @@
                     </div>
                     <div class="card-body">
                         
+                        {% with messages = get_flashed_messages(with_categories=true) %}
+                            {% if messages %}
+                                {% for category, message in messages %}
+                                    <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                                        {{ message }}
+                                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                    </div>
+                                {% endfor %}
+                            {% endif %}
+                        {% endwith %}
+
                         {% if agendamentos %}
-                            <table class="table table-striped">
-                                <thead>
-                                    <tr>
-                                        <th>Data</th>
-                                        <th>Hora</th>
-                                        <th>Serviço</th>
-                                        <th>Profissional</th>
-                                        <th>Status</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for agendamento in agendamentos %}
-                                    <tr>
-                                        <td>{{ agendamento.data_agendamento.strftime('%d/%m/%Y') }}</td>
-                                        <td>{{ agendamento.hora_agendamento.strftime('%H:%M') }}</td>
-                                        <td>{{ agendamento.nome_servico }}</td>
-                                        <td>{{ agendamento.nome_funcionario }}</td>
-                                        <td>{{ agendamento.status }}</td>
-                                    </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
+                            <div class="table-responsive">
+                                <table class="table table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>Data</th>
+                                            <th>Hora</th>
+                                            <th>Serviço</th>
+                                            <th>Profissional</th>
+                                            <th>Status</th>
+                                            <th>Ação (RF07)</th> </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for agendamento in agendamentos %}
+                                        <tr>
+                                            <td>{{ agendamento.data_agendamento.strftime('%d/%m/%Y') }}</td>
+                                            <td>{{ agendamento.hora_agendamento.strftime('%H:%M') }}</td>
+                                            <td>{{ agendamento.nome_servico }}</td>
+                                            <td>{{ agendamento.nome_funcionario }}</td>
+                                            <td>
+                                                <span class="badge {{ 'bg-secondary' if agendamento.status == 'Cancelado' else 'bg-success' }}">
+                                                    {{ agendamento.status }}
+                                                </span>
+                                            </td>
+                                            
+                                           <td>
+                                                {% if agendamento.status != 'Cancelado' %}
+                                                <div class="d-flex">
+                                                    <a href="{{ url_for('editar_agendamento', agendamento_id=agendamento.id_agendamento) }}" class="btn btn-warning btn-sm me-2">Editar</a>
+                                                    
+                                                    <form action="{{ url_for('cancelar_agendamento', agendamento_id=agendamento.id_agendamento) }}" method="POST" onsubmit="return confirm('Tem certeza que deseja cancelar este agendamento?');">
+                                                        <button type="submit" class="btn btn-danger btn-sm">Cancelar</button>
+                                                    </form>
+                                                </div>
+                                                {% endif %}
+                                            
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
                         {% else %}
                             <div class="alert alert-info">
                                 Você ainda não possui nenhum agendamento. <a href="{{ url_for('agendar') }}">Fazer um agendamento.</a>
