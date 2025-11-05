@@ -2,6 +2,7 @@ from flask import render_template, request, redirect, url_for, flash, session
 from . import db  # Importa o db de __init__.py
 from .models import Cliente, Servico, Funcionario, Agendamento
 from datetime import datetime
+from sqlalchemy import func, extract # Para fazer contagens e filtrar por Mês/Ano
 from werkzeug.security import generate_password_hash, check_password_hash
 
 def init_routes(app):
@@ -506,4 +507,56 @@ def init_routes(app):
         except Exception as e:
             db.session.rollback()
             flash(f'Erro ao atualizar profissional: {e}', 'error')
-            return redirect(url_for('editar_profissional', profissional_id=profissional_id))
+            return redirect(url_for('editar_profissional', profissional_id=profissional_id))  
+        
+        # --- Rota de Relatórios (ADMIN) (Tabela 11) ---
+    @app.route('/admin/relatorios')
+    def relatorios():
+        # 1. Verifica se é um admin
+        if 'admin_id' not in session:
+            flash('Você não tem permissão para acessar esta página.', 'error')
+            return redirect(url_for('admin_login'))
+
+        # 2. Define o período (Mês e Ano atuais)
+        hoje = datetime.utcnow()
+        mes_atual = hoje.month
+        ano_atual = hoje.year
+
+        # 3. CALCULA: Agendamentos por Serviço (Tabela 11)
+        # Este código agrupa os agendamentos por serviço e conta quantos tem em cada
+        agendamentos_por_servico = db.session.query(
+            Servico.nome_servico,
+            func.count(Agendamento.id_agendamento).label('total')
+        ).join(
+            Agendamento, Servico.id_servico == Agendamento.id_servico
+        ).filter(
+            extract('month', Agendamento.data_agendamento) == mes_atual, # Filtra pelo mês atual
+            extract('year', Agendamento.data_agendamento) == ano_atual,  # Filtra pelo ano atual
+            Agendamento.status == 'Confirmado' # Conta apenas os confirmados
+        ).group_by(
+            Servico.nome_servico # Agrupa pelo nome do serviço
+        ).order_by(
+            func.count(Agendamento.id_agendamento).desc() # Ordena do mais popular para o menos
+        ).all()
+
+        # 4. CALCULA: Total de Cancelamentos (Tabela 11)
+        total_cancelamentos = Agendamento.query.filter(
+            extract('month', Agendamento.data_agendamento) == mes_atual,
+            extract('year', Agendamento.data_agendamento) == ano_atual,
+            Agendamento.status == 'Cancelado' # Filtra só por 'Cancelado'
+        ).count()
+        
+        # 5. CALCULA: Total de Agendamentos (Confirmados) no mês
+        total_agendamentos_mes = Agendamento.query.filter(
+            extract('month', Agendamento.data_agendamento) == mes_atual,
+            extract('year', Agendamento.data_agendamento) == ano_atual,
+            Agendamento.status == 'Confirmado'
+        ).count()
+
+        # 6. Envia todos os dados para o novo HTML
+        return render_template('relatorios.html',
+                               agendamentos_por_servico=agendamentos_por_servico,
+                               total_cancelamentos=total_cancelamentos,
+                               total_agendamentos_mes=total_agendamentos_mes,
+                               mes=mes_atual,
+                               ano=ano_atual)

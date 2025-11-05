@@ -36,7 +36,7 @@
                                     {% for s in servicos %}
                                     <option value="{{ s.id_servico }}" 
                                             {% if s.id_servico == agendamento.id_servico %} selected {% endif %}>
-                                        {{ s.nome_servico }} (R$ {{ "%.2f"|format(s.preco) }})
+                                        {{ s.nome_servico }}
                                     </option>
                                     {% endfor %}
                                 </select>
