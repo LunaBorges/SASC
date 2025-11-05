@@ -385,3 +385,51 @@ def init_routes(app):
             db.session.rollback()
             flash(f'Erro ao atualizar serviço: {e}', 'error')
             return redirect(url_for('editar_servico', servico_id=servico_id))
+
+# --- Rota de Gerenciar Usuários (RF09) - (Tabela 12) ---
+    @app.route('/admin/gerenciar_usuarios')
+    def gerenciar_usuarios():
+        # 1. Verifica se é um admin que está logado
+        if 'admin_id' not in session:
+            flash('Você não tem permissão para acessar esta página.', 'error')
+            return redirect(url_for('admin_login'))
+
+        # 2. Busca todos os clientes no banco de dados
+        try:
+            lista_de_clientes = Cliente.query.all()
+        except Exception as e:
+            flash(f'Erro ao carregar clientes: {e}', 'error')
+            lista_de_clientes = []
+
+        # 3. Envia a lista para o novo HTML
+        return render_template('gerenciar_usuarios.html', clientes=lista_de_clientes)
+
+# --- Rota para Excluir Usuário (RF09) ---
+    @app.route('/admin/excluir_usuario/<int:cliente_id>', methods=['POST'])
+    def excluir_usuario(cliente_id):
+        # 1. Verifica se é um admin
+        if 'admin_id' not in session:
+            flash('Você não tem permissão para esta ação.', 'error')
+            return redirect(url_for('admin_login'))
+
+        # 2. Encontra o cliente no banco de dados
+        cliente_para_excluir = Cliente.query.get(cliente_id)
+
+        if cliente_para_excluir:
+            try:
+                # 3. Antes de excluir o cliente, precisamos lidar com seus agendamentos
+                # (Se não fizermos isso, o banco de dados dará um erro)
+                Agendamento.query.filter_by(id_cliente=cliente_id).delete()
+                
+                # 4. Agora sim, deleta o cliente
+                db.session.delete(cliente_para_excluir)
+                db.session.commit()
+                flash('Cliente e seus agendamentos foram excluídos com sucesso.', 'success')
+            except Exception as e:
+                db.session.rollback()
+                flash(f'Erro ao excluir cliente: {e}', 'error')
+        else:
+            flash('Cliente não encontrado.', 'error')
+
+        # 5. Volta para a página de gerenciamento
+        return redirect(url_for('gerenciar_usuarios'))
