@@ -384,4 +384,56 @@ def init_routes(app):
         except Exception as e:
             db.session.rollback()
             flash(f'Erro ao atualizar serviço: {e}', 'error')
-            return redirect(url_for('editar_servico', servico_id=servico_id))
+            return redirect(url_for('editar_servico', servico_id=servico_id))  
+        
+        # --- Rota de Gerenciar Profissionais (ADMIN) ---
+    @app.route('/admin/gerenciar_profissionais')
+    def gerenciar_profissionais():
+        # 1. Verifica se é um admin que está logado
+        if 'admin_id' not in session:
+            flash('Você não tem permissão para acessar esta página.', 'error')
+            return redirect(url_for('admin_login'))
+
+        # 2. Busca todos os profissionais no banco de dados
+        try:
+            lista_de_profissionais = Funcionario.query.all()
+        except Exception as e:
+            flash(f'Erro ao carregar profissionais: {e}', 'error')
+            lista_de_profissionais = []
+
+        # 3. Envia a lista para o novo HTML
+        return render_template('gerenciar_profissionais.html', profissionais=lista_de_profissionais)  
+    
+    # --- Rota para Excluir Profissional (ADMIN) ---
+    @app.route('/admin/excluir_profissional/<int:profissional_id>', methods=['POST'])
+    def excluir_profissional(profissional_id):
+        # 1. Verifica se é um admin
+        if 'admin_id' not in session:
+            flash('Você não tem permissão para esta ação.', 'error')
+            return redirect(url_for('admin_login'))
+
+        # 2. VERIFICAÇÃO DE SEGURANÇA: Admin não pode excluir a si mesmo!
+        if profissional_id == session['admin_id']:
+            flash('Erro: Você não pode excluir sua própria conta de administrador!', 'error')
+            return redirect(url_for('gerenciar_profissionais'))
+
+        # 3. Encontra o profissional no banco de dados
+        profissional_para_excluir = Funcionario.query.get(profissional_id)
+
+        if profissional_para_excluir:
+            try:
+                # 4. Antes de excluir o profissional, DELETA seus agendamentos
+                Agendamento.query.filter_by(id_funcionario=profissional_id).delete()
+                
+                # 5. Agora, deleta o profissional
+                db.session.delete(profissional_para_excluir)
+                db.session.commit()
+                flash('Profissional e seus agendamentos foram excluídos com sucesso.', 'success')
+            except Exception as e:
+                db.session.rollback()
+                flash(f'Erro ao excluir profissional: {e}', 'error')
+        else:
+            flash('Profissional não encontrado.', 'error')
+
+        # 6. Volta para a página de gerenciamento
+        return redirect(url_for('gerenciar_profissionais'))
