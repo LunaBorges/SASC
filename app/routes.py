@@ -401,4 +401,68 @@ def init_routes(app):
                 flash(f'Erro ao excluir cliente: {e}', 'error')
         else:
             flash('Cliente não encontrado.', 'error')
-        return redirect(url_for('gerenciar_usuarios'))
+        return redirect(url_for('gerenciar_usuarios'))  
+    
+    # --- Rota de Editar Profissional (ADMIN) - PASSO 1: Carregar a Página (GET) ---
+    @app.route('/admin/editar_profissional/<int:profissional_id>', methods=['GET'])
+    def editar_profissional(profissional_id):
+        # 1. Verifica se é um admin
+        if 'admin_id' not in session:
+            flash('Você não tem permissão para esta ação.', 'error')
+            return redirect(url_for('admin_login'))
+
+        # 2. Encontra o profissional no banco de dados
+        profissional = Funcionario.query.get(profissional_id)
+
+        if not profissional:
+            flash('Profissional não encontrado.', 'error')
+            return redirect(url_for('gerenciar_profissionais'))
+        
+        # 3. Renderiza um NOVO template, passando o profissional para ele
+        return render_template('editar_profissional.html', profissional=profissional)  
+    
+    # --- Rota de Editar Profissional (ADMIN) - PASSO 2: Salvar a Atualização (POST) ---
+    @app.route('/admin/atualizar_profissional/<int:profissional_id>', methods=['POST'])
+    def atualizar_profissional(profissional_id):
+        # 1. Verifica se é um admin
+        if 'admin_id' not in session:
+            flash('Você não tem permissão para esta ação.', 'error')
+            return redirect(url_for('admin_login'))
+
+        # 2. Encontra o profissional no banco de dados
+        profissional = Funcionario.query.get(profissional_id)
+        if not profissional:
+            flash('Profissional não encontrado.', 'error')
+            return redirect(url_for('gerenciar_profissionais'))
+
+        # 3. Pega os novos dados do formulário
+        nome = request.form.get('nome')
+        email = request.form.get('email')
+        especialidade = request.form.get('especialidade')
+        telefone = request.form.get('telefone')
+
+        # 4. VERIFICAÇÃO DE EMAIL: Checa se o novo email já está em uso por OUTRO profissional
+        email_existente = Funcionario.query.filter(
+            Funcionario.email == email,
+            Funcionario.id_funcionario != profissional_id
+        ).first()
+
+        if email_existente:
+            flash('Este e-mail já está em uso por outro profissional.', 'error')
+            return redirect(url_for('editar_profissional', profissional_id=profissional_id))
+
+        # 5. Atualiza os campos do objeto 'profissional'
+        try:
+            profissional.nome = nome
+            profissional.email = email
+            profissional.especialidade = especialidade
+            profissional.telefone = telefone
+            
+            db.session.commit() # Salva as mudanças no banco
+            flash('Profissional atualizado com sucesso!', 'success')
+            return redirect(url_for('gerenciar_profissionais')) # Volta para a lista
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Erro ao atualizar profissional: {e}', 'error')
+            # Volta para a página de edição em caso de erro
+            return redirect(url_for('editar_profissional', profissional_id=profissional_id))

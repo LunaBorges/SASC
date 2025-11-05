@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editar Profissional - SASC</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+    <div class="container mt-5">
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Editar Profissional (Admin)</h3>
+                    </div>
+                    <div class="card-body">
+                        
+                        {% with messages = get_flashed_messages(with_categories=true) %}
+                            {% if messages %}
+                                {% for category, message in messages %}
+                                    <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                                        {{ message }}
+                                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                    </div>
+                                {% endfor %}
+                            {% endif %}
+                        {% endwith %}
+
+                        <form action="{{ url_for('atualizar_profissional', profissional_id=profissional.id_funcionario) }}" method="POST">
+                            
+                            <div class="mb-3">
+                                <label for="nome" class="form-label">Nome do Profissional:</label>
+                                <input type="text" class="form-control" id="nome" name="nome" value="{{ profissional.nome }}" required>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="email" class="form-label">Email (para login):</label>
+                                <input type="email" class="form-control" id="email" name="email" value="{{ profissional.email }}" required>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="especialidade" class="form-label">Especialidade:</label>
+                                <input type="text" class="form-control" id="especialidade" name="especialidade" value="{{ profissional.especialidade or '' }}">
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="telefone" class="form-label">Telefone:</label>
+                                <input type="tel" class="form-control" id="telefone" name="telefone" value="{{ profissional.telefone or '' }}">
+                            </div>
+
+                            <p class="text-muted"><small>A redefinição de senha deve ser feita em outra funcionalidade (a ser criada).</small></p>
+                            
+                            <button type="submit" class="btn btn-primary w-100">Salvar Alterações</button>
+                        </form>
+                        <a href="{{ url_for('gerenciar_profissionais') }}" class="btn btn-link mt-2">Cancelar e Voltar</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

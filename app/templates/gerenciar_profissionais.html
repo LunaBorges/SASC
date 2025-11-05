@@ -53,7 +53,7 @@
                                             <td>{{ profissional.telefone }}</td>
                                             <td>
                                                 <div class="d-flex">
-                                                    <a href="#" class="btn btn-warning btn-sm me-2">Editar</a>
+                                                   <a href="{{ url_for('editar_profissional', profissional_id=profissional.id_funcionario) }}" class="btn btn-warning btn-sm me-2">Editar</a>
                                                     
                                                     <form action="{{ url_for('excluir_profissional', profissional_id=profissional.id_funcionario) }}" method="POST" onsubmit="return confirm('Tem certeza que deseja EXCLUIR este profissional? Todos os agendamentos dele serão apagados.');">
                                                         <button type="submit" class="btn btn-danger btn-sm">Excluir</button>
