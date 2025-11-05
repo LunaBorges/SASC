@@ -4,6 +4,14 @@ from .models import Cliente, Servico, Funcionario, Agendamento
 from datetime import datetime
 from sqlalchemy import func, extract # Para fazer contagens e filtrar por Mês/Ano
 from werkzeug.security import generate_password_hash, check_password_hash
+# NOSSAS NOVAS BIBLIOTECAS (PLANO C)
+from fpdf import FPDF
+from flask import make_response
+
+# --- FUNÇÃO HELPER (CORREÇÃO PLANO Z - O "HACK LATIN-1") ---
+# Esta função ajuda o FPDF a lidar com acentos
+def fix_text(text):
+    return str(text).encode('latin-1', 'replace').decode('latin-1')
 
 def init_routes(app):
 
@@ -12,10 +20,9 @@ def init_routes(app):
         return render_template('index.html')
 
     # --- ROTAS DE CLIENTE ---
-
+    # (Todo o código de Cliente que já tínhamos)
     @app.route('/cadastro_cliente', methods=['GET', 'POST'])
     def cadastro_cliente():
-        # ... (código de cadastro cliente, não precisa de checagem) ...
         if request.method == 'POST':
             nome = request.form.get('nome')
             email = request.form.get('email')
@@ -39,7 +46,6 @@ def init_routes(app):
     
     @app.route('/login', methods=['GET', 'POST'])
     def login():
-        # ... (código de login, não precisa de checagem) ...
         if 'user_id' in session:
             return redirect(url_for('agendar'))
         if request.method == 'POST':
@@ -58,29 +64,23 @@ def init_routes(app):
 
     @app.route('/logout')
     def logout():
-        # ... (código de logout, não precisa de checagem) ...
         session.pop('user_id', None)
         session.pop('user_name', None)
         flash('Você saiu da sua conta.', 'success')
         return redirect(url_for('index'))
 
     # --- ROTAS DE AGENDAMENTO (CLIENTE) ---
-
     @app.route('/servicos')
     def servicos():
         if 'user_id' not in session:
             flash('Você precisa estar logado para ver os serviços.', 'error')
             return redirect(url_for('login'))
-        
-        # --- NOVA CHECAGEM DE SEGURANÇA (PARA "FANTASMAS") ---
         cliente_atual = Cliente.query.get(session['user_id'])
         if not cliente_atual:
             session.pop('user_id', None)
             session.pop('user_name', None)
             flash('Sua conta foi removida ou desativada. Faça o login novamente.', 'error')
             return redirect(url_for('login'))
-        # --- FIM DA CHECAGEM ---
-        
         lista_de_servicos = Servico.query.all()
         return render_template('servicos.html', servicos=lista_de_servicos)
 
@@ -89,16 +89,12 @@ def init_routes(app):
         if 'user_id' not in session:
             flash('Você precisa estar logado para fazer um agendamento.', 'error')
             return redirect(url_for('login'))
-        
-        # --- NOVA CHECAGEM DE SEGURANÇA (PARA "FANTASMAS") ---
         cliente_atual = Cliente.query.get(session['user_id'])
         if not cliente_atual:
             session.pop('user_id', None)
             session.pop('user_name', None)
             flash('Sua conta foi removida ou desativada. Faça o login novamente.', 'error')
             return redirect(url_for('login'))
-        # --- FIM DA CHECAGEM ---
-        
         if request.method == 'POST':
             id_servico = request.form.get('servico')
             id_funcionario = request.form.get('funcionario')
@@ -130,16 +126,12 @@ def init_routes(app):
         if 'user_id' not in session:
             flash('Você precisa estar logado para ver seus agendamentos.', 'error')
             return redirect(url_for('login'))
-        
-        # --- NOVA CHECAGEM DE SEGURANÇA (PARA "FANTASMAS") ---
         cliente_atual = Cliente.query.get(session['user_id'])
         if not cliente_atual:
             session.pop('user_id', None)
             session.pop('user_name', None)
             flash('Sua conta foi removida ou desativada. Faça o login novamente.', 'error')
             return redirect(url_for('login'))
-        # --- FIM DA CHECAGEM ---
-        
         id_cliente_logado = session['user_id']
         agendamentos_do_cliente = Agendamento.query.filter_by(id_cliente=id_cliente_logado).join(Servico).join(Funcionario).add_columns(Agendamento.id_agendamento, Agendamento.data_agendamento, Agendamento.hora_agendamento, Agendamento.status, Servico.nome_servico, Funcionario.nome.label('nome_funcionario')).order_by(Agendamento.data_agendamento.desc(), Agendamento.hora_agendamento.desc()).all()
         return render_template('meus_agendamentos.html', agendamentos=agendamentos_do_cliente)
@@ -149,16 +141,12 @@ def init_routes(app):
         if 'user_id' not in session:
             flash('Você precisa estar logado para cancelar.', 'error')
             return redirect(url_for('login'))
-        
-        # --- NOVA CHECAGEM DE SEGURANÇA (PARA "FANTASMAS") ---
         cliente_atual = Cliente.query.get(session['user_id'])
         if not cliente_atual:
             session.pop('user_id', None)
             session.pop('user_name', None)
             flash('Sua conta foi removida ou desativada. Faça o login novamente.', 'error')
             return redirect(url_for('login'))
-        # --- FIM DA CHECAGEM ---
-        
         agendamento_para_cancelar = Agendamento.query.get(agendamento_id)
         if not agendamento_para_cancelar:
             flash('Agendamento não encontrado.', 'error')
@@ -179,16 +167,12 @@ def init_routes(app):
         if 'user_id' not in session:
             flash('Você precisa estar logado para editar.', 'error')
             return redirect(url_for('login'))
-        
-        # --- NOVA CHECAGEM DE SEGURANÇA (PARA "FANTASMAS") ---
         cliente_atual = Cliente.query.get(session['user_id'])
         if not cliente_atual:
             session.pop('user_id', None)
             session.pop('user_name', None)
             flash('Sua conta foi removida ou desativada. Faça o login novamente.', 'error')
             return redirect(url_for('login'))
-        # --- FIM DA CHECAGEM ---
-        
         agendamento = Agendamento.query.get(agendamento_id)
         if not agendamento:
             flash('Agendamento não encontrado.', 'error')
@@ -208,16 +192,12 @@ def init_routes(app):
         if 'user_id' not in session:
             flash('Você precisa estar logado para atualizar.', 'error')
             return redirect(url_for('login'))
-        
-        # --- NOVA CHECAGEM DE SEGURANÇA (PARA "FANTASMAS") ---
         cliente_atual = Cliente.query.get(session['user_id'])
         if not cliente_atual:
             session.pop('user_id', None)
             session.pop('user_name', None)
             flash('Sua conta foi removida ou desativada. Faça o login novamente.', 'error')
             return redirect(url_for('login'))
-        # --- FIM DA CHECAGEM ---
-        
         agendamento = Agendamento.query.get(agendamento_id)
         if not agendamento:
             flash('Agendamento não encontrado.', 'error')
@@ -250,11 +230,9 @@ def init_routes(app):
             return redirect(url_for('editar_agendamento', agendamento_id=agendamento_id))
 
     # --- ROTAS DE ADMINISTRAÇÃO ---
-    # (As rotas de Admin não precisam da checagem de "cliente fantasma")
 
     @app.route('/cadastro_servico', methods=['GET', 'POST'])
     def cadastro_servico():
-        # ... (código do cadastro_servico) ...
         if 'admin_id' not in session:
             flash('Você não tem permissão para acessar esta página.', 'error')
             return redirect(url_for('admin_login'))
@@ -274,15 +252,10 @@ def init_routes(app):
     
     @app.route('/cadastro_profissional', methods=['GET', 'POST'])
     def cadastro_profissional():
-        # ... (código do cadastro_profissional) ...
-        # (A trava de segurança está aqui, o que é bom)
-        if 'admin_id' not in session:
-            # flash('Você não tem permissão para acessar esta página.', 'error')
-            # return redirect(url_for('admin_login'))
-            # REMOVEMOS A TRAVA TEMPORARIAMENTE PARA CRIAR O PRIMEIRO ADMIN
-            # (Vamos deixar assim por enquanto, até ter certeza que sua colega criou o admin dela)
-            pass # Deixa passar (temporariamente)
-
+        # (A trava está desativada para criar o primeiro admin)
+        # if 'admin_id' not in session:
+        #     flash('Você não tem permissão para acessar esta página.', 'error')
+        #     return redirect(url_for('admin_login'))
         if request.method == 'POST':
             nome = request.form.get('nome')
             email = request.form.get('email')
@@ -307,7 +280,6 @@ def init_routes(app):
 
     @app.route('/admin_login', methods=['GET', 'POST'])
     def admin_login():
-        # ... (código do admin_login) ...
         if 'admin_id' in session:
             flash('Você já está logado como Administrador.', 'success')
             return redirect(url_for('index'))
@@ -327,7 +299,6 @@ def init_routes(app):
 
     @app.route('/admin_logout')
     def admin_logout():
-        # ... (código do admin_logout) ...
         session.pop('admin_id', None)
         session.pop('admin_name', None)
         flash('Você saiu da sua conta de administrador.', 'success')
@@ -335,7 +306,6 @@ def init_routes(app):
 
     @app.route('/admin/gerenciar_servicos')
     def gerenciar_servicos():
-        # ... (código do gerenciar_servicos) ...
         if 'admin_id' not in session:
             flash('Você não tem permissão para acessar esta página.', 'error')
             return redirect(url_for('admin_login'))
@@ -348,7 +318,6 @@ def init_routes(app):
 
     @app.route('/admin/excluir_servico/<int:servico_id>', methods=['POST'])
     def excluir_servico(servico_id):
-        # ... (código do excluir_servico) ...
         if 'admin_id' not in session:
             flash('Você não tem permissão para esta ação.', 'error')
             return redirect(url_for('admin_login'))
@@ -368,7 +337,6 @@ def init_routes(app):
     
     @app.route('/admin/editar_servico/<int:servico_id>', methods=['GET'])
     def editar_servico(servico_id):
-        # ... (código do editar_servico GET) ...
         if 'admin_id' not in session:
             flash('Você não tem permissão para esta ação.', 'error')
             return redirect(url_for('admin_login'))
@@ -380,7 +348,6 @@ def init_routes(app):
 
     @app.route('/admin/atualizar_servico/<int:servico_id>', methods=['POST'])
     def atualizar_servico(servico_id):
-        # ... (código do atualizar_servico POST) ...
         if 'admin_id' not in session:
             flash('Você não tem permissão para esta ação.', 'error')
             return redirect(url_for('admin_login'))
@@ -507,56 +474,131 @@ def init_routes(app):
         except Exception as e:
             db.session.rollback()
             flash(f'Erro ao atualizar profissional: {e}', 'error')
-            return redirect(url_for('editar_profissional', profissional_id=profissional_id))  
-        
-        # --- Rota de Relatórios (ADMIN) (Tabela 11) ---
+            return redirect(url_for('editar_profissional', profissional_id=profissional_id))
+
+    # --- ROTA DE RELATÓRIOS (ADMIN) ---
+    
     @app.route('/admin/relatorios')
     def relatorios():
-        # 1. Verifica se é um admin
         if 'admin_id' not in session:
             flash('Você não tem permissão para acessar esta página.', 'error')
             return redirect(url_for('admin_login'))
-
-        # 2. Define o período (Mês e Ano atuais)
         hoje = datetime.utcnow()
         mes_atual = hoje.month
         ano_atual = hoje.year
-
-        # 3. CALCULA: Agendamentos por Serviço (Tabela 11)
-        # Este código agrupa os agendamentos por serviço e conta quantos tem em cada
         agendamentos_por_servico = db.session.query(
             Servico.nome_servico,
             func.count(Agendamento.id_agendamento).label('total')
         ).join(
             Agendamento, Servico.id_servico == Agendamento.id_servico
         ).filter(
-            extract('month', Agendamento.data_agendamento) == mes_atual, # Filtra pelo mês atual
-            extract('year', Agendamento.data_agendamento) == ano_atual,  # Filtra pelo ano atual
-            Agendamento.status == 'Confirmado' # Conta apenas os confirmados
+            extract('month', Agendamento.data_agendamento) == mes_atual,
+            extract('year', Agendamento.data_agendamento) == ano_atual,
+            Agendamento.status == 'Confirmado'
         ).group_by(
-            Servico.nome_servico # Agrupa pelo nome do serviço
+            Servico.nome_servico
         ).order_by(
-            func.count(Agendamento.id_agendamento).desc() # Ordena do mais popular para o menos
+            func.count(Agendamento.id_agendamento).desc()
         ).all()
-
-        # 4. CALCULA: Total de Cancelamentos (Tabela 11)
         total_cancelamentos = Agendamento.query.filter(
             extract('month', Agendamento.data_agendamento) == mes_atual,
             extract('year', Agendamento.data_agendamento) == ano_atual,
-            Agendamento.status == 'Cancelado' # Filtra só por 'Cancelado'
+            Agendamento.status == 'Cancelado'
         ).count()
-        
-        # 5. CALCULA: Total de Agendamentos (Confirmados) no mês
         total_agendamentos_mes = Agendamento.query.filter(
             extract('month', Agendamento.data_agendamento) == mes_atual,
             extract('year', Agendamento.data_agendamento) == ano_atual,
             Agendamento.status == 'Confirmado'
         ).count()
-
-        # 6. Envia todos os dados para o novo HTML
         return render_template('relatorios.html',
                                agendamentos_por_servico=agendamentos_por_servico,
                                total_cancelamentos=total_cancelamentos,
                                total_agendamentos_mes=total_agendamentos_mes,
                                mes=mes_atual,
                                ano=ano_atual)
+
+    # --- Rota para Gerar PDF do Relatório (ADMIN) (Tabela 11) ---
+    # (Plano M - O mais simples, sem acentos complexos)
+    @app.route('/admin/relatorios/pdf')
+    def relatorio_pdf():
+        if 'admin_id' not in session:
+            flash('Você não tem permissão para acessar esta página.', 'error')
+            return redirect(url_for('admin_login'))
+        
+        # --- (Pega os mesmos dados da rota de relatórios) ---
+        hoje = datetime.utcnow()
+        mes_atual = hoje.month
+        ano_atual = hoje.year
+        agendamentos_por_servico = db.session.query(
+            Servico.nome_servico,
+            func.count(Agendamento.id_agendamento).label('total')
+        ).join(
+            Agendamento, Servico.id_servico == Agendamento.id_servico
+        ).filter(
+            extract('month', Agendamento.data_agendamento) == mes_atual,
+            extract('year', Agendamento.data_agendamento) == ano_atual,
+            Agendamento.status == 'Confirmado'
+        ).group_by(
+            Servico.nome_servico
+        ).order_by(
+            func.count(Agendamento.id_agendamento).desc()
+        ).all()
+        total_cancelamentos = Agendamento.query.filter(
+            extract('month', Agendamento.data_agendamento) == mes_atual,
+            extract('year', Agendamento.data_agendamento) == ano_atual,
+            Agendamento.status == 'Cancelado'
+        ).count()
+        total_agendamentos_mes = Agendamento.query.filter(
+            extract('month', Agendamento.data_agendamento) == mes_atual,
+            extract('year', Agendamento.data_agendamento) == ano_atual,
+            Agendamento.status == 'Confirmado'
+        ).count()
+
+        # --- CRIA O PDF MANUALMENTE (FPDF2) ---
+        # (Este código usa o 'latin-1 hack' para os acentos)
+        
+        # Função helper para consertar acentos para o FPDF
+        def fix_text(text):
+            return str(text).encode('latin-1', 'replace').decode('latin-1')
+
+        pdf = FPDF()
+        pdf.add_page()
+        pdf.set_font('Helvetica', 'B', 16) # Usa 'Helvetica' (padrão)
+        
+        pdf.cell(0, 10, fix_text('Relatório de Agendamentos SASC'), 0, 1, 'C')
+        pdf.set_font('Helvetica', '', 12)
+        pdf.cell(0, 10, fix_text(f'Relatório referente ao Mês/Ano: {mes_atual}/{ano_atual}'), 0, 1, 'C')
+        pdf.ln(10)
+
+        pdf.set_font('Helvetica', 'B', 12)
+        pdf.cell(0, 10, fix_text('Resumo do Mês'), 0, 1)
+        pdf.set_font('Helvetica', '', 12)
+        pdf.cell(0, 10, fix_text(f"Total de Agendamentos Confirmados: {total_agendamentos_mes}"), 0, 1)
+        pdf.cell(0, 10, fix_text(f"Total de Cancelamentos: {total_cancelamentos}"), 0, 1)
+        pdf.ln(10)
+
+        pdf.set_font('Helvetica', 'B', 12)
+        pdf.cell(0, 10, fix_text('Agendamentos por Serviço (Confirmados)'), 0, 1)
+        
+        if agendamentos_por_servico:
+            pdf.set_font('Helvetica', 'B', 10)
+            pdf.cell(100, 10, fix_text('Nome do Serviço'), 1, 0, 'C')
+            pdf.cell(50, 10, fix_text('Quantidade'), 1, 1, 'C')
+            
+            pdf.set_font('Helvetica', '', 10)
+            for servico in agendamentos_por_servico:
+                pdf.cell(100, 10, fix_text(servico.nome_servico), 1, 0)
+                pdf.cell(50, 10, fix_text(str(servico.total)), 1, 1, 'C')
+        else:
+            pdf.set_font('Helvetica', '', 12)
+            pdf.cell(0, 10, fix_text("Nenhum agendamento confirmado este mês."), 0, 1)
+
+        # 4. Envia o PDF para o Navegador
+        #    (ESTA É A LINHA CORRETA - SEM .encode())
+        response = make_response(pdf.output(dest='S'))
+        response.headers.set('Content-Disposition', f'attachment; filename=relatorio_SASC_{ano_atual}_{mes_atual}.pdf')
+        response.headers.set('Content-Type', 'application/pdf')
+        return response
+
+    # --- FIM DO init_routes ---
+    # (NENHUM CÓDIGO DEVE VIR DEPOIS DESTE PONTO, EXCETO SE ESTIVER FORA DA FUNÇÃO)

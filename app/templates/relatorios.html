@@ -14,7 +14,13 @@
                 <div class="card">
                     <div class="card-header">
                         <h3>Relatórios de Agendamento (Tabela 11)</h3>
-                        <p>Mostrando dados para o Mês/Ano: <strong>{{ mes }}/{{ ano }}</strong></p>
+                        <p>Mostrando dados para o Mês/Ano: <strong>{{ mes }}/{{ ano }}</strong></p> 
+                        <div class="card-header">
+    <h3>Relatórios de Agendamento (Tabela 11)</h3>
+    <p>Mostrando dados para o Mês/Ano: <strong>{{ mes }}/{{ ano }}</strong></p>
+    
+    <a href="{{ url_for('relatorio_pdf') }}" class="btn btn-secondary btn-sm" target="_blank">Baixar Relatório em PDF</a>
+</div>
                     </div>
                     <div class="card-body">
                         
