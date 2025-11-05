@@ -72,7 +72,6 @@ def init_routes(app):
 
     # --- ROTAS DE AGENDAMENTO (CLIENTE) ---
 
-    # ESTA É A ROTA QUE ESTAVA FALTANDO E CAUSANDO O ERRO
     @app.route('/servicos')
     def servicos():
         if 'user_id' not in session:
@@ -236,11 +235,20 @@ def init_routes(app):
 
     @app.route('/cadastro_servico', methods=['GET', 'POST'])
     def cadastro_servico():
+        # --- TRAVA DE SEGURANÇA (SÓ ADMIN PODE ACESSAR) ---
+        if 'admin_id' not in session:
+            flash('Você não tem permissão para acessar esta página.', 'error')
+            return redirect(url_for('admin_login'))
+        # --- FIM DA PROTEÇÃO ---
+
         if request.method == 'POST':
             nome_servico = request.form.get('nome_servico')
             duracao = request.form.get('duracao')
-            preco = request.form.get('preco')
-            novo_servico = Servico(nome_servico=nome_servico, duracao=int(duracao) if duracao else None, preco=float(preco) if preco else None)
+            
+            novo_servico = Servico(
+                nome_servico=nome_servico,
+                duracao=int(duracao) if duracao else None
+            )
             try:
                 db.session.add(novo_servico)
                 db.session.commit()
@@ -253,6 +261,12 @@ def init_routes(app):
     
     @app.route('/cadastro_profissional', methods=['GET', 'POST'])
     def cadastro_profissional():
+        # --- A TRAVA DE SEGURANÇA ESTÁ DE VOLTA! ---
+        if 'admin_id' not in session:
+            flash('Você não tem permissão para acessar esta página.', 'error')
+            return redirect(url_for('admin_login'))
+        # --- FIM DA PROTEÇÃO ---
+        
         if request.method == 'POST':
             nome = request.form.get('nome')
             email = request.form.get('email')
@@ -275,11 +289,12 @@ def init_routes(app):
                 db.session.add(novo_profissional)
                 db.session.commit()
                 flash('Profissional cadastrado com sucesso!', 'success')
-                return redirect(url_for('cadastro_profissional'))
+                return redirect(url_for('admin_login'))
             except Exception as e:
                 db.session.rollback()
                 flash(f'Erro ao cadastrar profissional: {e}', 'error')
-        return render_template('profissionais.html')
+        
+        return render_template('cadastro_profissional.html')
 
     @app.route('/admin_login', methods=['GET', 'POST'])
     def admin_login():
@@ -306,3 +321,67 @@ def init_routes(app):
         session.pop('admin_name', None)
         flash('Você saiu da sua conta de administrador.', 'success')
         return redirect(url_for('index'))
+
+    @app.route('/admin/gerenciar_servicos')
+    def gerenciar_servicos():
+        if 'admin_id' not in session:
+            flash('Você não tem permissão para acessar esta página.', 'error')
+            return redirect(url_for('admin_login'))
+        try:
+            lista_de_servicos = Servico.query.all()
+        except Exception as e:
+            flash(f'Erro ao carregar serviços: {e}', 'error')
+            lista_de_servicos = []
+        return render_template('gerenciar_servicos.html', servicos=lista_de_servicos)
+
+    @app.route('/admin/excluir_servico/<int:servico_id>', methods=['POST'])
+    def excluir_servico(servico_id):
+        if 'admin_id' not in session:
+            flash('Você não tem permissão para esta ação.', 'error')
+            return redirect(url_for('admin_login'))
+        servico_para_excluir = Servico.query.get(servico_id)
+        if servico_para_excluir:
+            try:
+                Agendamento.query.filter_by(id_servico=servico_id).delete()
+                db.session.delete(servico_para_excluir)
+                db.session.commit()
+                flash('Serviço e seus agendamentos foram excluídos com sucesso.', 'success')
+            except Exception as e:
+                db.session.rollback()
+                flash(f'Erro ao excluir serviço: {e}', 'error')
+        else:
+            flash('Serviço não encontrado.', 'error')
+        return redirect(url_for('gerenciar_servicos'))
+    
+    @app.route('/admin/editar_servico/<int:servico_id>', methods=['GET'])
+    def editar_servico(servico_id):
+        if 'admin_id' not in session:
+            flash('Você não tem permissão para esta ação.', 'error')
+            return redirect(url_for('admin_login'))
+        servico = Servico.query.get(servico_id)
+        if not servico:
+            flash('Serviço não encontrado.', 'error')
+            return redirect(url_for('gerenciar_servicos'))
+        return render_template('editar_servico.html', servico=servico)
+
+    @app.route('/admin/atualizar_servico/<int:servico_id>', methods=['POST'])
+    def atualizar_servico(servico_id):
+        if 'admin_id' not in session:
+            flash('Você não tem permissão para esta ação.', 'error')
+            return redirect(url_for('admin_login'))
+        servico = Servico.query.get(servico_id)
+        if not servico:
+            flash('Serviço não encontrado.', 'error')
+            return redirect(url_for('gerenciar_servicos'))
+        nome_servico = request.form.get('nome_servico')
+        duracao = request.form.get('duracao')
+        try:
+            servico.nome_servico = nome_servico
+            servico.duracao = int(duracao) if duracao else None
+            db.session.commit()
+            flash('Serviço atualizado com sucesso!', 'success')
+            return redirect(url_for('gerenciar_servicos'))
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Erro ao atualizar serviço: {e}', 'error')
+            return redirect(url_for('editar_servico', servico_id=servico_id))

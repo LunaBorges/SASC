@@ -35,7 +35,7 @@
                                 <select class="form-select" id="servico" name="servico" required>
                                     <option value="" disabled selected>Selecione...</option>
                                     {% for s in servicos %}
-                                    <option value="{{ s.id_servico }}">{{ s.nome_servico }} (R$ {{ s.preco }})</option>
+                                    <option value="{{ s.id_servico }}">{{ s.nome_servico }}</option>
                                     {% endfor %}
                                 </select>
                             </div>

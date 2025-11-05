@@ -36,8 +36,7 @@ class Servico(db.Model):
     # Colunas da Tabela 15
     id_servico = db.Column(db.Integer, primary_key=True) # "id_servico, Inteiro, Chave Primária" 
     nome_servico = db.Column(db.String(100), nullable=False) # "nome_servico, Texto, 100, Obrigatório" 
-    duracao = db.Column(db.Integer) # "duracao, Inteiro, Opcional" 
-    preco = db.Column(db.Float) # "preco, Decimal, Opcional" (Usamos Float para decimal) 
+    duracao = db.Column(db.Integer) # "duracao, Inteiro, Opcional"  
 
     # Relação com Agendamento (Um serviço pode estar em vários agendamentos)
     # Baseado no seu MER

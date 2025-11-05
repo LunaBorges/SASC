@@ -27,7 +27,8 @@
                                 {% endfor %}
                             {% endif %}
                         {% endwith %}
-                        <form action="{{ url_for('cadastro_profissional') }}" method="POST">
+                        
+                        <form action="{{ url_for('cadastro_profissional.html') }}" method="POST">
                             
                             <div class="mb-3">
                                 <label for="nome" class="form-label">Nome do Profissional:</label>
@@ -42,6 +43,7 @@
                                 <label for="senha" class="form-label">Senha:</label>
                                 <input type="password" class="form-control" id="senha" name="senha" required>
                             </div>
+                            
                             <div class="mb-3">
                                 <label for="especialidade" class="form-label">Especialidade:</label>
                                 <input type="text" class="form-control" id="especialidade" name="especialidade">
