@@ -11,28 +11,21 @@ def init_routes(app):
         return render_template('index.html')
 
     # --- ROTAS DE CLIENTE ---
-
+    # (Todo o código de Cliente que já tínhamos)
     @app.route('/cadastro_cliente', methods=['GET', 'POST'])
     def cadastro_cliente():
+        # ... (código do cadastro_cliente) ...
         if request.method == 'POST':
             nome = request.form.get('nome')
             email = request.form.get('email')
             telefone = request.form.get('telefone')
             senha = request.form.get('senha')
-            
             cliente_existente = Cliente.query.filter_by(email=email).first()
             if cliente_existente:
                 flash('Este e-mail já está cadastrado. Tente fazer login.', 'error')
                 return redirect(url_for('cadastro_cliente')) 
-            
             senha_hash = generate_password_hash(senha)
-            
-            novo_cliente = Cliente(
-                nome=nome,
-                email=email,
-                telefone=telefone,
-                senha=senha_hash
-            )
+            novo_cliente = Cliente(nome=nome, email=email, telefone=telefone, senha=senha_hash)
             try:
                 db.session.add(novo_cliente)
                 db.session.commit()
@@ -45,14 +38,13 @@ def init_routes(app):
     
     @app.route('/login', methods=['GET', 'POST'])
     def login():
+        # ... (código do login) ...
         if 'user_id' in session:
             return redirect(url_for('agendar'))
-
         if request.method == 'POST':
             email = request.form.get('email')
             senha = request.form.get('senha')
             cliente = Cliente.query.filter_by(email=email).first()
-
             if cliente and check_password_hash(cliente.senha, senha):
                 session['user_id'] = cliente.id
                 session['user_name'] = cliente.nome
@@ -65,15 +57,16 @@ def init_routes(app):
 
     @app.route('/logout')
     def logout():
+        # ... (código do logout) ...
         session.pop('user_id', None)
         session.pop('user_name', None)
         flash('Você saiu da sua conta.', 'success')
         return redirect(url_for('index'))
 
     # --- ROTAS DE AGENDAMENTO (CLIENTE) ---
-
     @app.route('/servicos')
     def servicos():
+        # ... (código dos servicos) ...
         if 'user_id' not in session:
             flash('Você precisa estar logado para ver os serviços.', 'error')
             return redirect(url_for('login'))
@@ -82,38 +75,22 @@ def init_routes(app):
 
     @app.route('/agendar', methods=['GET', 'POST'])
     def agendar():
+        # ... (código do agendar) ...
         if 'user_id' not in session:
             flash('Você precisa estar logado para fazer um agendamento.', 'error')
             return redirect(url_for('login'))
-        
         if request.method == 'POST':
             id_servico = request.form.get('servico')
             id_funcionario = request.form.get('funcionario')
             data_str = request.form.get('data')
             hora_str = request.form.get('hora')
-            
             data_agendamento = datetime.strptime(data_str, '%Y-%m-%d').date()
             hora_agendamento = datetime.strptime(hora_str, '%H:%M').time()
-
-            agendamento_existente = Agendamento.query.filter_by(
-                id_funcionario=int(id_funcionario),
-                data_agendamento=data_agendamento,
-                hora_agendamento=hora_agendamento
-            ).first() 
-
+            agendamento_existente = Agendamento.query.filter_by(id_funcionario=int(id_funcionario), data_agendamento=data_agendamento, hora_agendamento=hora_agendamento).first() 
             if agendamento_existente:
                 flash('ERRO (RF05): Este profissional já possui um agendamento neste dia e horário.', 'error')
                 return redirect(url_for('agendar'))
-
-            novo_agendamento = Agendamento(
-                id_cliente=session['user_id'],
-                id_servico=int(id_servico),
-                id_funcionario=int(id_funcionario),
-                data_agendamento=data_agendamento,
-                hora_agendamento=hora_agendamento,
-                status='Confirmado'
-            )
-            
+            novo_agendamento = Agendamento(id_cliente=session['user_id'], id_servico=int(id_servico), id_funcionario=int(id_funcionario), data_agendamento=data_agendamento, hora_agendamento=hora_agendamento, status='Confirmado')
             try:
                 db.session.add(novo_agendamento)
                 db.session.commit()
@@ -123,7 +100,6 @@ def init_routes(app):
                 db.session.rollback()
                 flash(f'Erro ao agendar: {e}', 'error')
                 return redirect(url_for('agendar'))
-
         servicos = Servico.query.all()
         profissionais = Funcionario.query.all()
         servico_preselecionado = request.args.get('servico_id', type=int)
@@ -131,27 +107,17 @@ def init_routes(app):
 
     @app.route('/meus_agendamentos')
     def meus_agendamentos():
+        # ... (código do meus_agendamentos) ...
         if 'user_id' not in session:
             flash('Você precisa estar logado para ver seus agendamentos.', 'error')
             return redirect(url_for('login'))
         id_cliente_logado = session['user_id']
-        agendamentos_do_cliente = Agendamento.query.filter_by(id_cliente=id_cliente_logado)\
-                                               .join(Servico)\
-                                               .join(Funcionario)\
-                                               .add_columns(
-                                                   Agendamento.id_agendamento,
-                                                   Agendamento.data_agendamento,
-                                                   Agendamento.hora_agendamento,
-                                                   Agendamento.status,
-                                                   Servico.nome_servico,
-                                                   Funcionario.nome.label('nome_funcionario')
-                                               )\
-                                               .order_by(Agendamento.data_agendamento.desc(), Agendamento.hora_agendamento.desc())\
-                                               .all()
+        agendamentos_do_cliente = Agendamento.query.filter_by(id_cliente=id_cliente_logado).join(Servico).join(Funcionario).add_columns(Agendamento.id_agendamento, Agendamento.data_agendamento, Agendamento.hora_agendamento, Agendamento.status, Servico.nome_servico, Funcionario.nome.label('nome_funcionario')).order_by(Agendamento.data_agendamento.desc(), Agendamento.hora_agendamento.desc()).all()
         return render_template('meus_agendamentos.html', agendamentos=agendamentos_do_cliente)
 
     @app.route('/cancelar_agendamento/<int:agendamento_id>', methods=['POST'])
     def cancelar_agendamento(agendamento_id):
+        # ... (código do cancelar_agendamento) ...
         if 'user_id' not in session:
             flash('Você precisa estar logado para cancelar.', 'error')
             return redirect(url_for('login'))
@@ -172,6 +138,7 @@ def init_routes(app):
 
     @app.route('/editar_agendamento/<int:agendamento_id>', methods=['GET'])
     def editar_agendamento(agendamento_id):
+        # ... (código do editar_agendamento GET) ...
         if 'user_id' not in session:
             flash('Você precisa estar logado para editar.', 'error')
             return redirect(url_for('login'))
@@ -184,13 +151,11 @@ def init_routes(app):
             return redirect(url_for('meus_agendamentos'))
         servicos = Servico.query.all()
         profissionais = Funcionario.query.all()
-        return render_template('editar_agendamento.html', 
-                               agendamento=agendamento, 
-                               servicos=servicos, 
-                               profissionais=profissionais)
+        return render_template('editar_agendamento.html', agendamento=agendamento, servicos=servicos, profissionais=profissionais)
 
     @app.route('/atualizar_agendamento/<int:agendamento_id>', methods=['POST'])
     def atualizar_agendamento(agendamento_id):
+        # ... (código do atualizar_agendamento POST) ...
         if 'user_id' not in session:
             flash('Você precisa estar logado para atualizar.', 'error')
             return redirect(url_for('login'))
@@ -207,13 +172,7 @@ def init_routes(app):
         hora_str = request.form.get('hora')
         data_agendamento = datetime.strptime(data_str, '%Y-%m-%d').date()
         hora_agendamento = datetime.strptime(hora_str, '%H:%M').time()
-        agendamento_existente = Agendamento.query.filter_by(
-            id_funcionario=int(id_funcionario),
-            data_agendamento=data_agendamento,
-            hora_agendamento=hora_agendamento
-        ).filter(
-            Agendamento.id_agendamento != agendamento_id 
-        ).first()
+        agendamento_existente = Agendamento.query.filter_by(id_funcionario=int(id_funcionario), data_agendamento=data_agendamento, hora_agendamento=hora_agendamento).filter(Agendamento.id_agendamento != agendamento_id).first()
         if agendamento_existente:
             flash('ERRO (RF05): Este profissional já possui outro agendamento neste dia e horário.', 'error')
             return redirect(url_for('editar_agendamento', agendamento_id=agendamento_id))
@@ -235,20 +194,14 @@ def init_routes(app):
 
     @app.route('/cadastro_servico', methods=['GET', 'POST'])
     def cadastro_servico():
-        # --- TRAVA DE SEGURANÇA (SÓ ADMIN PODE ACESSAR) ---
+        # ... (código do cadastro_servico) ...
         if 'admin_id' not in session:
             flash('Você não tem permissão para acessar esta página.', 'error')
             return redirect(url_for('admin_login'))
-        # --- FIM DA PROTEÇÃO ---
-
         if request.method == 'POST':
             nome_servico = request.form.get('nome_servico')
             duracao = request.form.get('duracao')
-            
-            novo_servico = Servico(
-                nome_servico=nome_servico,
-                duracao=int(duracao) if duracao else None
-            )
+            novo_servico = Servico(nome_servico=nome_servico, duracao=int(duracao) if duracao else None)
             try:
                 db.session.add(novo_servico)
                 db.session.commit()
@@ -261,12 +214,10 @@ def init_routes(app):
     
     @app.route('/cadastro_profissional', methods=['GET', 'POST'])
     def cadastro_profissional():
-        # --- A TRAVA DE SEGURANÇA ESTÁ DE VOLTA! ---
+        # ... (código do cadastro_profissional) ...
         if 'admin_id' not in session:
             flash('Você não tem permissão para acessar esta página.', 'error')
             return redirect(url_for('admin_login'))
-        # --- FIM DA PROTEÇÃO ---
-        
         if request.method == 'POST':
             nome = request.form.get('nome')
             email = request.form.get('email')
@@ -278,13 +229,7 @@ def init_routes(app):
                 flash('Este e-mail já está cadastrado para outro profissional.', 'error')
                 return redirect(url_for('cadastro_profissional'))
             senha_hash = generate_password_hash(senha)
-            novo_profissional = Funcionario(
-                nome=nome,
-                email=email,
-                senha=senha_hash,
-                especialidade=especialidade,
-                telefone=telefone
-            )
+            novo_profissional = Funcionario(nome=nome, email=email, senha=senha_hash, especialidade=especialidade, telefone=telefone)
             try:
                 db.session.add(novo_profissional)
                 db.session.commit()
@@ -293,11 +238,11 @@ def init_routes(app):
             except Exception as e:
                 db.session.rollback()
                 flash(f'Erro ao cadastrar profissional: {e}', 'error')
-        
         return render_template('cadastro_profissional.html')
 
     @app.route('/admin_login', methods=['GET', 'POST'])
     def admin_login():
+        # ... (código do admin_login) ...
         if 'admin_id' in session:
             flash('Você já está logado como Administrador.', 'success')
             return redirect(url_for('index'))
@@ -317,6 +262,7 @@ def init_routes(app):
 
     @app.route('/admin_logout')
     def admin_logout():
+        # ... (código do admin_logout) ...
         session.pop('admin_id', None)
         session.pop('admin_name', None)
         flash('Você saiu da sua conta de administrador.', 'success')
@@ -324,6 +270,7 @@ def init_routes(app):
 
     @app.route('/admin/gerenciar_servicos')
     def gerenciar_servicos():
+        # ... (código do gerenciar_servicos) ...
         if 'admin_id' not in session:
             flash('Você não tem permissão para acessar esta página.', 'error')
             return redirect(url_for('admin_login'))
@@ -336,6 +283,7 @@ def init_routes(app):
 
     @app.route('/admin/excluir_servico/<int:servico_id>', methods=['POST'])
     def excluir_servico(servico_id):
+        # ... (código do excluir_servico) ...
         if 'admin_id' not in session:
             flash('Você não tem permissão para esta ação.', 'error')
             return redirect(url_for('admin_login'))
@@ -355,6 +303,7 @@ def init_routes(app):
     
     @app.route('/admin/editar_servico/<int:servico_id>', methods=['GET'])
     def editar_servico(servico_id):
+        # ... (código do editar_servico GET) ...
         if 'admin_id' not in session:
             flash('Você não tem permissão para esta ação.', 'error')
             return redirect(url_for('admin_login'))
@@ -366,6 +315,7 @@ def init_routes(app):
 
     @app.route('/admin/atualizar_servico/<int:servico_id>', methods=['POST'])
     def atualizar_servico(servico_id):
+        # ... (código do atualizar_servico POST) ...
         if 'admin_id' not in session:
             flash('Você não tem permissão para esta ação.', 'error')
             return redirect(url_for('admin_login'))
@@ -384,48 +334,33 @@ def init_routes(app):
         except Exception as e:
             db.session.rollback()
             flash(f'Erro ao atualizar serviço: {e}', 'error')
-            return redirect(url_for('editar_servico', servico_id=servico_id))  
-        
-        # --- Rota de Gerenciar Profissionais (ADMIN) ---
+            return redirect(url_for('editar_servico', servico_id=servico_id))
+    
+    # --- CÓDIGO SEU (Gerenciar Profissionais) ---
     @app.route('/admin/gerenciar_profissionais')
     def gerenciar_profissionais():
-        # 1. Verifica se é um admin que está logado
         if 'admin_id' not in session:
             flash('Você não tem permissão para acessar esta página.', 'error')
             return redirect(url_for('admin_login'))
-
-        # 2. Busca todos os profissionais no banco de dados
         try:
             lista_de_profissionais = Funcionario.query.all()
         except Exception as e:
             flash(f'Erro ao carregar profissionais: {e}', 'error')
             lista_de_profissionais = []
+        return render_template('gerenciar_profissionais.html', profissionais=lista_de_profissionais)
 
-        # 3. Envia a lista para o novo HTML
-        return render_template('gerenciar_profissionais.html', profissionais=lista_de_profissionais)  
-    
-    # --- Rota para Excluir Profissional (ADMIN) ---
     @app.route('/admin/excluir_profissional/<int:profissional_id>', methods=['POST'])
     def excluir_profissional(profissional_id):
-        # 1. Verifica se é um admin
         if 'admin_id' not in session:
             flash('Você não tem permissão para esta ação.', 'error')
             return redirect(url_for('admin_login'))
-
-        # 2. VERIFICAÇÃO DE SEGURANÇA: Admin não pode excluir a si mesmo!
         if profissional_id == session['admin_id']:
             flash('Erro: Você não pode excluir sua própria conta de administrador!', 'error')
             return redirect(url_for('gerenciar_profissionais'))
-
-        # 3. Encontra o profissional no banco de dados
         profissional_para_excluir = Funcionario.query.get(profissional_id)
-
         if profissional_para_excluir:
             try:
-                # 4. Antes de excluir o profissional, DELETA seus agendamentos
                 Agendamento.query.filter_by(id_funcionario=profissional_id).delete()
-                
-                # 5. Agora, deleta o profissional
                 db.session.delete(profissional_para_excluir)
                 db.session.commit()
                 flash('Profissional e seus agendamentos foram excluídos com sucesso.', 'success')
@@ -434,6 +369,36 @@ def init_routes(app):
                 flash(f'Erro ao excluir profissional: {e}', 'error')
         else:
             flash('Profissional não encontrado.', 'error')
-
-        # 6. Volta para a página de gerenciamento
         return redirect(url_for('gerenciar_profissionais'))
+
+    # --- CÓDIGO DA SUA COLEGA (Gerir Usuários - RF09) ---
+    @app.route('/admin/gerenciar_usuarios')
+    def gerenciar_usuarios():
+        if 'admin_id' not in session:
+            flash('Você não tem permissão para acessar esta página.', 'error')
+            return redirect(url_for('admin_login'))
+        try:
+            lista_de_clientes = Cliente.query.all()
+        except Exception as e:
+            flash(f'Erro ao carregar clientes: {e}', 'error')
+            lista_de_clientes = []
+        return render_template('gerenciar_usuarios.html', clientes=lista_de_clientes)
+
+    @app.route('/admin/excluir_usuario/<int:cliente_id>', methods=['POST'])
+    def excluir_usuario(cliente_id):
+        if 'admin_id' not in session:
+            flash('Você não tem permissão para esta ação.', 'error')
+            return redirect(url_for('admin_login'))
+        cliente_para_excluir = Cliente.query.get(cliente_id)
+        if cliente_para_excluir:
+            try:
+                Agendamento.query.filter_by(id_cliente=cliente_id).delete()
+                db.session.delete(cliente_para_excluir)
+                db.session.commit()
+                flash('Cliente e seus agendamentos foram excluídos com sucesso.', 'success')
+            except Exception as e:
+                db.session.rollback()
+                flash(f'Erro ao excluir cliente: {e}', 'error')
+        else:
+            flash('Cliente não encontrado.', 'error')
+        return redirect(url_for('gerenciar_usuarios'))
