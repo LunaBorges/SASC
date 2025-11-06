@@ -8,7 +8,13 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from fpdf import FPDF
 from flask import make_response
 
-# --- FUNÇÃO HELPER (CORREÇÃO PLANO Z - O "HACK LATIN-1") ---
+# --- IMPORTS DO RF10 QUE ESTAVAM FALTANDO (A CAUSA DOS ERROS) ---
+from itsdangerous import URLSafeTimedSerializer, SignatureExpired, BadTimeSignature
+from flask import current_app # Para pegar a SECRET_KEY
+# --- FIM DOS IMPORTS QUE FALTAVAM ---
+
+
+# --- FUNÇÃO HELPER (CORREÇÃO PLANO M - "HACK LATIN-1") ---
 # Esta função ajuda o FPDF a lidar com acentos
 def fix_text(text):
     return str(text).encode('latin-1', 'replace').decode('latin-1')
@@ -20,9 +26,9 @@ def init_routes(app):
         return render_template('index.html')
 
     # --- ROTAS DE CLIENTE ---
-    # (Todo o código de Cliente que já tínhamos)
     @app.route('/cadastro_cliente', methods=['GET', 'POST'])
     def cadastro_cliente():
+        # ... (código do cadastro_cliente) ...
         if request.method == 'POST':
             nome = request.form.get('nome')
             email = request.form.get('email')
@@ -46,8 +52,9 @@ def init_routes(app):
     
     @app.route('/login', methods=['GET', 'POST'])
     def login():
+        # ... (código do login) ...
         if 'user_id' in session:
-            return redirect(url_for('agendar'))
+            return redirect(url_for('servicos'))
         if request.method == 'POST':
             email = request.form.get('email')
             senha = request.form.get('senha')
@@ -56,7 +63,7 @@ def init_routes(app):
                 session['user_id'] = cliente.id
                 session['user_name'] = cliente.nome
                 flash(f'Login bem-sucedido! Bem-vindo(a), {cliente.nome}!', 'success')
-                return redirect(url_for('agendar'))
+                return redirect(url_for('servicos'))
             else:
                 flash('E-mail ou senha incorretos. Tente novamente.', 'error')
                 return redirect(url_for('login'))
@@ -64,10 +71,65 @@ def init_routes(app):
 
     @app.route('/logout')
     def logout():
+        # ... (código do logout) ...
         session.pop('user_id', None)
         session.pop('user_name', None)
         flash('Você saiu da sua conta.', 'success')
         return redirect(url_for('index'))
+
+    # --- ROTAS PARA RF10 (ESQUECI SENHA) ---
+    @app.route('/esqueci_senha', methods=['GET', 'POST'])
+    def esqueci_senha():
+        # Inicializa o Serializer (criador de links seguros)
+        s = URLSafeTimedSerializer(current_app.config['SECRET_KEY'])
+
+        if request.method == 'POST':
+            email = request.form.get('email')
+            cliente = Cliente.query.filter_by(email=email).first()
+
+            if cliente:
+                token = s.dumps(cliente.email, salt='email-reset-salt')
+                reset_url = url_for('reset_senha', token=token, _external=True)
+
+                # --- SIMULAÇÃO DE E-MAIL (Tabela 8) ---
+                flash(f'SIMULAÇÃO (RF10): O link de redefinição foi gerado. '
+                      f'Clique aqui: <a href="{reset_url}">{reset_url}</a>', 'info')
+            else:
+                flash('Se este e-mail estiver cadastrado, um link será enviado.', 'info')
+            
+            return redirect(url_for('esqueci_senha'))
+
+        return render_template('esqueci_senha.html')
+
+    @app.route('/reset_senha/<token>', methods=['GET', 'POST'])
+    def reset_senha(token):
+        s = URLSafeTimedSerializer(current_app.config['SECRET_KEY'])
+
+        try:
+            email = s.loads(token, salt='email-reset-salt', max_age=3600)
+        
+        except (SignatureExpired, BadTimeSignature):
+            flash('O link de redefinição é inválido ou expirou.', 'error')
+            return redirect(url_for('login'))
+
+        if request.method == 'POST':
+            senha1 = request.form.get('senha1')
+            senha2 = request.form.get('senha2')
+
+            if senha1 != senha2:
+                flash('As senhas não conferem. Tente novamente.', 'error')
+                return redirect(url_for('reset_senha', token=token))
+            
+            cliente = Cliente.query.filter_by(email=email).first()
+            if cliente:
+                nova_senha_hash = generate_password_hash(senha1)
+                cliente.senha = nova_senha_hash
+                db.session.commit()
+                flash('Sua senha foi redefinida com sucesso! Você já pode fazer login.', 'success')
+                return redirect(url_for('login'))
+
+        return render_template('reset_senha.html', token=token)
+    # --- FIM DAS ROTAS (RF10) ---
 
     # --- ROTAS DE AGENDAMENTO (CLIENTE) ---
     @app.route('/servicos')
@@ -154,7 +216,7 @@ def init_routes(app):
             flash('Você não tem permissão para cancelar este agendamento.', 'error')
         else:
             try:
-                agendamento_para_cancelar.status = 'Cancelado'
+                agendamento_para_cancelar.status = 'Cancelado pelo Cliente'
                 db.session.commit()
                 flash('Agendamento cancelado com sucesso.', 'success')
             except Exception as e:
@@ -281,8 +343,7 @@ def init_routes(app):
     @app.route('/admin_login', methods=['GET', 'POST'])
     def admin_login():
         if 'admin_id' in session:
-            flash('Você já está logado como Administrador.', 'success')
-            return redirect(url_for('index'))
+            return redirect(url_for('agenda_completa'))
         if request.method == 'POST':
             email = request.form.get('email')
             senha = request.form.get('senha')
@@ -291,7 +352,7 @@ def init_routes(app):
                 session['admin_id'] = profissional.id_funcionario
                 session['admin_name'] = profissional.nome
                 flash(f'Login de admin bem-sucedido! Bem-vindo(a), {profissional.nome}!', 'success')
-                return redirect(url_for('index'))
+                return redirect(url_for('agenda_completa'))
             else:
                 flash('E-mail ou senha de administrador incorretos.', 'error')
                 return redirect(url_for('admin_login'))
@@ -503,7 +564,11 @@ def init_routes(app):
         total_cancelamentos = Agendamento.query.filter(
             extract('month', Agendamento.data_agendamento) == mes_atual,
             extract('year', Agendamento.data_agendamento) == ano_atual,
-            Agendamento.status == 'Cancelado'
+            Agendamento.status == 'Cancelado pelo Admin'
+        ).count() + Agendamento.query.filter(
+            extract('month', Agendamento.data_agendamento) == mes_atual,
+            extract('year', Agendamento.data_agendamento) == ano_atual,
+            Agendamento.status == 'Cancelado pelo Cliente'
         ).count()
         total_agendamentos_mes = Agendamento.query.filter(
             extract('month', Agendamento.data_agendamento) == mes_atual,
@@ -518,7 +583,6 @@ def init_routes(app):
                                ano=ano_atual)
 
     # --- Rota para Gerar PDF do Relatório (ADMIN) (Tabela 11) ---
-    # (Plano M - O mais simples, sem acentos complexos)
     @app.route('/admin/relatorios/pdf')
     def relatorio_pdf():
         if 'admin_id' not in session:
@@ -546,7 +610,11 @@ def init_routes(app):
         total_cancelamentos = Agendamento.query.filter(
             extract('month', Agendamento.data_agendamento) == mes_atual,
             extract('year', Agendamento.data_agendamento) == ano_atual,
-            Agendamento.status == 'Cancelado'
+            Agendamento.status == 'Cancelado pelo Admin'
+        ).count() + Agendamento.query.filter(
+            extract('month', Agendamento.data_agendamento) == mes_atual,
+            extract('year', Agendamento.data_agendamento) == ano_atual,
+            Agendamento.status == 'Cancelado pelo Cliente'
         ).count()
         total_agendamentos_mes = Agendamento.query.filter(
             extract('month', Agendamento.data_agendamento) == mes_atual,
@@ -554,8 +622,7 @@ def init_routes(app):
             Agendamento.status == 'Confirmado'
         ).count()
 
-        # --- CRIA O PDF MANUALMENTE (FPDF2) ---
-        # (Este código usa o 'latin-1 hack' para os acentos)
+        # --- CORREÇÃO DO PDF (Plano M - O mais simples) ---
         
         # Função helper para consertar acentos para o FPDF
         def fix_text(text):
@@ -599,6 +666,51 @@ def init_routes(app):
         response.headers.set('Content-Disposition', f'attachment; filename=relatorio_SASC_{ano_atual}_{mes_atual}.pdf')
         response.headers.set('Content-Type', 'application/pdf')
         return response
+    
+    # --- Rota para o Admin Cancelar Agendamento (Tabela 10) ---
+    @app.route('/admin/cancelar_agendamento/<int:agendamento_id>', methods=['POST'])
+    def admin_cancelar_agendamento(agendamento_id):
+        if 'admin_id' not in session:
+            flash('Você não tem permissão para esta ação.', 'error')
+            return redirect(url_for('admin_login'))
+        agendamento_para_cancelar = Agendamento.query.get(agendamento_id)
+        if agendamento_para_cancelar:
+            try:
+                agendamento_para_cancelar.status = 'Cancelado pelo Admin'
+                db.session.commit()
+                flash('Agendamento cancelado pelo administrador.', 'success')
+            except Exception as e:
+                db.session.rollback()
+                flash(f'Erro ao cancelar agendamento: {e}', 'error')
+        else:
+            flash('Agendamento não encontrado.', 'error')
+        return redirect(url_for('agenda_completa'))
+
+    # --- Rota de Agenda Completa (ADMIN) (Tabela 10) ---
+    @app.route('/admin/agenda_completa')
+    def agenda_completa():
+        if 'admin_id' not in session:
+            flash('Você não tem permissão para acessar esta página.', 'error')
+            return redirect(url_for('admin_login'))
+        try:
+            agendamentos_confirmados = Agendamento.query.filter_by(status='Confirmado')\
+                                                   .join(Cliente)\
+                                                   .join(Servico)\
+                                                   .join(Funcionario)\
+                                                   .add_columns(
+                                                       Agendamento.id_agendamento,
+                                                       Agendamento.data_agendamento,
+                                                       Agendamento.hora_agendamento,
+                                                       Cliente.nome.label('nome_cliente'),
+                                                       Servico.nome_servico,
+                                                       Funcionario.nome.label('nome_funcionario')
+                                                   )\
+                                                   .order_by(Agendamento.data_agendamento.asc(), Agendamento.hora_agendamento.asc())\
+                                                   .all()
+        except Exception as e:
+            flash(f'Erro ao carregar a agenda: {e}', 'error')
+            agendamentos_confirmados = []
+        return render_template('admin_agenda_completa.html', agendamentos=agendamentos_confirmados)
 
     # --- FIM DO init_routes ---
     # (NENHUM CÓDIGO DEVE VIR DEPOIS DESTE PONTO, EXCETO SE ESTIVER FORA DA FUNÇÃO)

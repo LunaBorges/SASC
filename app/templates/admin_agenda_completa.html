@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block title %}Agenda Completa - SASC{% endblock %}
+
+{% block content %}
+
+<div class="row justify-content-center">
+    <div class="col-md-12"> 
+        <div class="card">
+            <div class="card-header">
+                <h3>Agenda Completa (Confirmados) - (Tabela 10)</h3>
+            </div>
+            <div class="card-body">
+                
+                {% if agendamentos %}
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Data</th>
+                                    <th>Hora</th>
+                                    <th>Cliente</th>
+                                    <th>Serviço</th>
+                                    <th>Profissional</th>
+                                    <th>Ação (Admin)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for agendamento in agendamentos %}
+                                <tr>
+                                    <td>{{ agendamento.data_agendamento.strftime('%d/%m/%Y') }}</td>
+                                    <td>{{ agendamento.hora_agendamento.strftime('%H:%M') }}</td>
+                                    <td>{{ agendamento.nome_cliente }}</td>
+                                    <td>{{ agendamento.nome_servico }}</td>
+                                    <td>{{ agendamento.nome_funcionario }}</td>
+                                    <td>
+                                        <form action="{{ url_for('admin_cancelar_agendamento', agendamento_id=agendamento.id_agendamento) }}" method="POST" onsubmit="return confirm('Tem certeza que deseja CANCELAR este agendamento do cliente?');">
+                                            <button type="submit" class="btn btn-danger btn-sm">Cancelar (Tabela 10)</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="alert alert-info">
+                        Nenhum agendamento confirmado no momento.
+                    </div>
+                {% endif %}
+
+                </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
