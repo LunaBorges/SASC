@@ -4,18 +4,16 @@ from .models import Cliente, Servico, Funcionario, Agendamento
 from datetime import datetime
 from sqlalchemy import func, extract # Para fazer contagens e filtrar por Mês/Ano
 from werkzeug.security import generate_password_hash, check_password_hash
-# NOSSAS NOVAS BIBLIOTECAS (PLANO C)
 from fpdf import FPDF
 from flask import make_response
 
-# --- IMPORTS DO RF10 QUE ESTAVAM FALTANDO (A CAUSA DOS ERROS) ---
+# --- IMPORTS PARA O RF10 ---
 from itsdangerous import URLSafeTimedSerializer, SignatureExpired, BadTimeSignature
 from flask import current_app # Para pegar a SECRET_KEY
-# --- FIM DOS IMPORTS QUE FALTAVAM ---
+# --- FIM DOS IMPORTS ---
 
 
-# --- FUNÇÃO HELPER (CORREÇÃO PLANO M - "HACK LATIN-1") ---
-# Esta função ajuda o FPDF a lidar com acentos
+# --- FUNÇÃO HELPER (PDF) ---
 def fix_text(text):
     return str(text).encode('latin-1', 'replace').decode('latin-1')
 
@@ -28,7 +26,6 @@ def init_routes(app):
     # --- ROTAS DE CLIENTE ---
     @app.route('/cadastro_cliente', methods=['GET', 'POST'])
     def cadastro_cliente():
-        # ... (código do cadastro_cliente) ...
         if request.method == 'POST':
             nome = request.form.get('nome')
             email = request.form.get('email')
@@ -52,7 +49,6 @@ def init_routes(app):
     
     @app.route('/login', methods=['GET', 'POST'])
     def login():
-        # ... (código do login) ...
         if 'user_id' in session:
             return redirect(url_for('servicos'))
         if request.method == 'POST':
@@ -71,55 +67,42 @@ def init_routes(app):
 
     @app.route('/logout')
     def logout():
-        # ... (código do logout) ...
         session.pop('user_id', None)
         session.pop('user_name', None)
         flash('Você saiu da sua conta.', 'success')
         return redirect(url_for('index'))
 
-    # --- ROTAS PARA RF10 (ESQUECI SENHA) ---
+    # --- ROTAS RF10 (ESQUECI SENHA - CLIENTE) ---
     @app.route('/esqueci_senha', methods=['GET', 'POST'])
     def esqueci_senha():
-        # Inicializa o Serializer (criador de links seguros)
         s = URLSafeTimedSerializer(current_app.config['SECRET_KEY'])
-
         if request.method == 'POST':
             email = request.form.get('email')
             cliente = Cliente.query.filter_by(email=email).first()
-
             if cliente:
                 token = s.dumps(cliente.email, salt='email-reset-salt')
                 reset_url = url_for('reset_senha', token=token, _external=True)
-
-                # --- SIMULAÇÃO DE E-MAIL (Tabela 8) ---
                 flash(f'SIMULAÇÃO (RF10): O link de redefinição foi gerado. '
                       f'Clique aqui: <a href="{reset_url}">{reset_url}</a>', 'info')
             else:
                 flash('Se este e-mail estiver cadastrado, um link será enviado.', 'info')
-            
             return redirect(url_for('esqueci_senha'))
-
         return render_template('esqueci_senha.html')
 
     @app.route('/reset_senha/<token>', methods=['GET', 'POST'])
     def reset_senha(token):
         s = URLSafeTimedSerializer(current_app.config['SECRET_KEY'])
-
         try:
             email = s.loads(token, salt='email-reset-salt', max_age=3600)
-        
         except (SignatureExpired, BadTimeSignature):
             flash('O link de redefinição é inválido ou expirou.', 'error')
             return redirect(url_for('login'))
-
         if request.method == 'POST':
             senha1 = request.form.get('senha1')
             senha2 = request.form.get('senha2')
-
             if senha1 != senha2:
                 flash('As senhas não conferem. Tente novamente.', 'error')
                 return redirect(url_for('reset_senha', token=token))
-            
             cliente = Cliente.query.filter_by(email=email).first()
             if cliente:
                 nova_senha_hash = generate_password_hash(senha1)
@@ -127,7 +110,6 @@ def init_routes(app):
                 db.session.commit()
                 flash('Sua senha foi redefinida com sucesso! Você já pode fazer login.', 'success')
                 return redirect(url_for('login'))
-
         return render_template('reset_senha.html', token=token)
     # --- FIM DAS ROTAS (RF10) ---
 
@@ -364,6 +346,62 @@ def init_routes(app):
         session.pop('admin_name', None)
         flash('Você saiu da sua conta de administrador.', 'success')
         return redirect(url_for('index'))
+
+    # --- NOVAS ROTAS PARA "ESQUECI SENHA" DO ADMIN ---
+    @app.route('/admin/esqueci_senha', methods=['GET', 'POST'])
+    def admin_esqueci_senha():
+        s = URLSafeTimedSerializer(current_app.config['SECRET_KEY'])
+        if request.method == 'POST':
+            email = request.form.get('email')
+            # Procura um PROFISSIONAL/ADMIN
+            profissional = Funcionario.query.filter_by(email=email).first()
+
+            if profissional:
+                # Usa um 'salt' (segredo) diferente para o admin
+                token = s.dumps(profissional.email, salt='admin-reset-salt')
+                reset_url = url_for('admin_reset_senha', token=token, _external=True)
+                
+                flash(f'SIMULAÇÃO (ADMIN): O link de redefinição foi gerado. '
+                      f'Clique aqui: <a href="{reset_url}">{reset_url}</a>', 'info')
+            else:
+                flash('Se este e-mail estiver cadastrado, um link será enviado.', 'info')
+            
+            return redirect(url_for('admin_esqueci_senha'))
+        
+        # Reutiliza o template do cliente, mas a rota é de admin
+        return render_template('admin_esqueci_senha.html')
+
+    @app.route('/admin/reset_senha/<token>', methods=['GET', 'POST'])
+    def admin_reset_senha(token):
+        s = URLSafeTimedSerializer(current_app.config['SECRET_KEY'])
+        try:
+            # Tenta decodificar o token com o 'salt' do admin
+            email = s.loads(token, salt='admin-reset-salt', max_age=3600)
+        
+        except (SignatureExpired, BadTimeSignature):
+            flash('O link de redefinição é inválido ou expirou.', 'error')
+            return redirect(url_for('admin_login'))
+
+        if request.method == 'POST':
+            senha1 = request.form.get('senha1')
+            senha2 = request.form.get('senha2')
+
+            if senha1 != senha2:
+                flash('As senhas não conferem. Tente novamente.', 'error')
+                return redirect(url_for('admin_reset_senha', token=token))
+            
+            # Encontra o PROFISSIONAL/ADMIN
+            profissional = Funcionario.query.filter_by(email=email).first()
+            if profissional:
+                nova_senha_hash = generate_password_hash(senha1)
+                profissional.senha = nova_senha_hash
+                db.session.commit()
+                flash('Sua senha de admin foi redefinida com sucesso! Você já pode fazer login.', 'success')
+                return redirect(url_for('admin_login'))
+
+        # Reutiliza o template do cliente
+        return render_template('admin_reset_senha.html', token=token)
+    # --- FIM DAS ROTAS DO ADMIN RF10 ---
 
     @app.route('/admin/gerenciar_servicos')
     def gerenciar_servicos():
@@ -661,7 +699,6 @@ def init_routes(app):
             pdf.cell(0, 10, fix_text("Nenhum agendamento confirmado este mês."), 0, 1)
 
         # 4. Envia o PDF para o Navegador
-        #    (ESTA É A LINHA CORRETA - SEM .encode())
         response = make_response(pdf.output(dest='S'))
         response.headers.set('Content-Disposition', f'attachment; filename=relatorio_SASC_{ano_atual}_{mes_atual}.pdf')
         response.headers.set('Content-Type', 'application/pdf')
