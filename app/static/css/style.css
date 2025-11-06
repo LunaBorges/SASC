@@ -1,0 +1,83 @@
+/* ===== ARQUIVO: app/static/css/style.css ===== */
+
+/* Define um fundo mais suave para o site (um cinza bem claro) */
+body {
+    background-color: #f8f9fa; 
+}
+
+/* O "Menu Preto" (o 'base.html') */
+.navbar-dark {
+    /* Um azul-escuro/cinza profissional, em vez de preto puro */
+    background-color: #2c3e50 !important; 
+    border-bottom: 3px solid #3498db; /* Um detalhe em azul vibrante */
+}
+
+/* O "Home" (Logo SASC) no menu */
+.navbar-brand {
+    font-weight: bold;
+    font-size: 1.5rem;
+}
+
+/* Todas as "Caixas" do nosso site (Login, Relatórios, Agendar, etc.) */
+.card {
+    border: none; /* Remove a borda padrão */
+    /* Adiciona uma "sombra" suave para fazer a caixa "flutuar" */
+    box-shadow: 0 4px 15px rgba(0,0,0,0.06); 
+    border-radius: 12px; /* Cantos mais arredondados */
+}
+
+/* O cabeçalho das nossas caixas (ex: "Login do Cliente", "Relatórios") */
+.card-header {
+    background-color: #34495e; /* Um cinza-azulado escuro */
+    color: white;
+    font-weight: 500;
+    /* Faz os cantos do topo acompanharem a caixa */
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
+}
+
+/* --- A MUDANÇA DE COR PRINCIPAL ---
+  Muda o Botão Primário (o azul padrão) para um azul mais vivo
+*/
+.btn-primary {
+    background-color: #3498db;
+    border: none;
+    padding: 10px 15px; /* Deixa os botões um pouco maiores */
+    font-weight: 500;
+    transition: background-color 0.2s; /* Efeito suave */
+}
+.btn-primary:hover {
+    background-color: #2980b9; /* Um pouco mais escuro no hover */
+}
+
+/* Muda o Botão Secundário (o cinza padrão) */
+.btn-secondary {
+    background-color: #95a5a6;
+    border: none;
+    padding: 10px 15px;
+    font-weight: 500;
+    transition: background-color 0.2s;
+}
+.btn-secondary:hover {
+    background-color: #7f8c8d;
+}
+
+/* Muda o Botão de Perigo (Vermelho) */
+.btn-danger {
+    background-color: #e74c3c;
+    border: none;
+    transition: background-color 0.2s;
+}
+.btn-danger:hover {
+    background-color: #c0392b;
+}
+
+/* Muda o Botão de Aviso (Amarelo) */
+.btn-warning {
+    background-color: #f39c12;
+    border: none;
+    transition: background-color 0.2s;
+}
+.btn-warning:hover {
+    background-color: #e67e22;
+}
