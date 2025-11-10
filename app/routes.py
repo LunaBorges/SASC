@@ -9,7 +9,9 @@ from flask import make_response
 
 # --- IMPORTS PARA O RF10 ---
 from itsdangerous import URLSafeTimedSerializer, SignatureExpired, BadTimeSignature
-from flask import current_app # Para pegar a SECRET_KEY
+from flask import current_app
+
+import app # Para pegar a SECRET_KEY
 # --- FIM DOS IMPORTS ---
 
 
@@ -749,5 +751,3 @@ def init_routes(app):
             agendamentos_confirmados = []
         return render_template('admin_agenda_completa.html', agendamentos=agendamentos_confirmados)
 
-    # --- FIM DO init_routes ---
-    # (NENHUM CÓDIGO DEVE VIR DEPOIS DESTE PONTO, EXCETO SE ESTIVER FORA DA FUNÇÃO)

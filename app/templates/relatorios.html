@@ -4,59 +4,87 @@
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-md-10">
-        <div class="card">
-            <div class="card-header">
-                [cite_start]<h3>Relatórios de Agendamento (Tabela 11)</h3> [cite: 181-183]
-                <p>Mostrando dados para o Mês/Ano: <strong>{{ mes }}/{{ ano }}</strong></p>
-                
-                <a href="{{ url_for('relatorio_pdf') }}" class="btn btn-secondary btn-sm" target="_blank">Baixar Relatório em PDF</a>
+        <div class="card card-custom">
+            <div class="card-header card-header-custom">
+                <h3><i class="bi bi-graph-up me-2"></i>Relatórios de Agendamento</h3>
+                <p class="mb-0 mt-2">Mostrando dados para: <strong>{{ mes }}/{{ ano }}</strong></p>
             </div>
             <div class="card-body">
                 
+                <!-- Botão PDF -->
+                <div class="mb-4">
+                    <a href="{{ url_for('relatorio_pdf') }}" class="btn btn-custom-secondary" target="_blank">
+                        <i class="bi bi-file-earmark-pdf me-2"></i>Baixar Relatório em PDF
+                    </a>
+                </div>
+
+                <!-- Estatísticas -->
                 <div class="row mb-4">
-                    <div class="col-md-6">
-                        <div class="card text-white bg-success">
-                            <div class="card-body">
-                                <h4 class="card-title">{{ total_agendamentos_mes }}</h4>
-                                <p class="card-text">Total de Agendamentos (Confirmados no Mês)</p>
+                    <div class="col-md-6 mb-3">
+                        <div class="card card-custom">
+                            <div class="card-body text-center">
+                                <div class="text-success">
+                                    <i class="bi bi-calendar-check display-6"></i>
+                                </div>
+                                <h3 class="mt-2">{{ total_agendamentos_mes }}</h3>
+                                <p class="text-muted">Agendamentos Confirmados</p>
                             </div>
                         </div>
                     </div>
-                    <div class="col-md-6">
-                        <div class="card text-white bg-danger">
-                            <div class="card-body">
-                                <h4 class="card-title">{{ total_cancelamentos }}</h4>
-                                <p class="card-text">Total de Cancelamentos (no Mês)</p>
+                    <div class="col-md-6 mb-3">
+                        <div class="card card-custom">
+                            <div class="card-body text-center">
+                                <div class="text-danger">
+                                    <i class="bi bi-calendar-x display-6"></i>
+                                </div>
+                                <h3 class="mt-2">{{ total_cancelamentos }}</h3>
+                                <p class="text-muted">Cancelamentos</p>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <h4>Agendamentos por Serviço (Este Mês)</h4>
+                <!-- Tabela de Serviços -->
+                <h4 class="mb-3"><i class="bi bi-scissors me-2"></i>Agendamentos por Serviço</h4>
+                
                 {% if agendamentos_por_servico %}
-                    <table class="table table-striped">
-                        <thead>
-                            <tr>
-                                <th>Nome do Serviço</th>
-                                <th>Quantidade de Agendamentos</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for servico in agendamentos_por_servico %}
-                            <tr>
-                                <td>{{ servico.nome_servico }}</td>
-                                <td>{{ servico.total }}</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+                    <div class="table-responsive">
+                        <table class="table table-custom">
+                            <thead>
+                                <tr>
+                                    <th>Serviço</th>
+                                    <th>Quantidade</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for servico in agendamentos_por_servico %}
+                                <tr>
+                                    <td>
+                                        <i class="bi 
+                                            {% if 'corte' in servico.nome_servico.lower() %}bi-scissors
+                                            {% elif 'color' in servico.nome_servico.lower() %}bi-palette
+                                            {% elif 'escova' in servico.nome_servico.lower() %}bi-brush
+                                            {% else %}bi-scissors{% endif %} me-2">
+                                        </i>
+                                        {{ servico.nome_servico }}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-primary rounded-pill">{{ servico.total }}</span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
                 {% else %}
-                    <div class="alert alert-info">
-                        Nenhum agendamento confirmado este mês.
+                    <div class="alert alert-info text-center py-4">
+                        <i class="bi bi-info-circle display-4 d-block mb-3"></i>
+                        <h5>Nenhum agendamento este mês</h5>
+                        <p class="mb-0">Não há agendamentos confirmados para o período selecionado.</p>
                     </div>
                 {% endif %}
- 
-                </div>
+
+            </div>
         </div>
     </div>
 </div>

@@ -1,83 +1,200 @@
-/* ===== ARQUIVO: app/static/css/style.css ===== */
+/* ===== RESET E CONFIGURAÇÕES GERAIS ===== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
 
-/* Define um fundo mais suave para o site (um cinza bem claro) */
 body {
-    background-color: #f8f9fa; 
+    background: linear-gradient(45deg, #FF6B6B, #4ECDC4) !important;
+    min-height: 100vh;
+    font-family: 'Arial', sans-serif;
 }
 
-/* O "Menu Preto" (o 'base.html') */
-.navbar-dark {
-    /* Um azul-escuro/cinza profissional, em vez de preto puro */
-    background-color: #2c3e50 !important; 
-    border-bottom: 3px solid #3498db; /* Um detalhe em azul vibrante */
+/* ===== NAVBAR ===== */
+.navbar-custom {
+    background: white !important;
+    margin: 20px 20px 0 20px;
+    border-radius: 15px 15px 0 0;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    padding: 15px 25px;
 }
 
-/* O "Home" (Logo SASC) no menu */
-.navbar-brand {
+.navbar-brand-custom {
+    color: #FF6B6B !important;
     font-weight: bold;
     font-size: 1.5rem;
 }
 
-/* Todas as "Caixas" do nosso site (Login, Relatórios, Agendar, etc.) */
-.card {
-    border: none; /* Remove a borda padrão */
-    /* Adiciona uma "sombra" suave para fazer a caixa "flutuar" */
-    box-shadow: 0 4px 15px rgba(0,0,0,0.06); 
-    border-radius: 12px; /* Cantos mais arredondados */
+.nav-link-custom {
+    color: #333 !important;
+    font-weight: 500;
+    padding: 8px 15px;
+    border-radius: 6px;
+    transition: all 0.3s;
 }
 
-/* O cabeçalho das nossas caixas (ex: "Login do Cliente", "Relatórios") */
-.card-header {
-    background-color: #34495e; /* Um cinza-azulado escuro */
+.nav-link-custom:hover {
+    background: #FF6B6B;
+    color: white !important;
+}
+
+/* ===== CONTAINER PRINCIPAL ===== */
+.main-container-custom {
+    background: white;
+    min-height: 70vh;
+    margin: 0 20px 20px 20px;
+    border-radius: 0 0 15px 15px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+    padding: 30px;
+}
+
+/* ===== CARDS ===== */
+.card-custom {
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    margin-bottom: 25px;
+    border-left: 5px solid #4ECDC4;
+    transition: transform 0.3s;
+}
+
+.card-custom:hover {
+    transform: translateY(-5px);
+}
+
+.card-header-custom {
+    background: #FF6B6B !important;
+    color: white !important;
+    border-radius: 12px 12px 0 0 !important;
+    font-weight: bold;
+    font-size: 1.1rem;
+    padding: 15px 20px;
+}
+
+/* ===== BOTÕES ===== */
+.btn-custom-primary {
+    background: #FF6B6B !important;
+    border: none !important;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-weight: bold;
     color: white;
-    font-weight: 500;
-    /* Faz os cantos do topo acompanharem a caixa */
-    border-top-left-radius: 12px;
-    border-top-right-radius: 12px;
+    transition: all 0.3s;
 }
 
-/* --- A MUDANÇA DE COR PRINCIPAL ---
-  Muda o Botão Primário (o azul padrão) para um azul mais vivo
-*/
-.btn-primary {
-    background-color: #3498db;
-    border: none;
-    padding: 10px 15px; /* Deixa os botões um pouco maiores */
-    font-weight: 500;
-    transition: background-color 0.2s; /* Efeito suave */
-}
-.btn-primary:hover {
-    background-color: #2980b9; /* Um pouco mais escuro no hover */
+.btn-custom-primary:hover {
+    background: #d422e4 !important;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(255,107,107,0.3);
 }
 
-/* Muda o Botão Secundário (o cinza padrão) */
-.btn-secondary {
-    background-color: #95a5a6;
+.btn-custom-secondary {
+    background: #2527b3 !important;
+    border: none !important;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-weight: bold;
+    color: white;
+}
+
+.btn-custom-secondary:hover {
+    background: #45b8b0 !important;
+    transform: translateY(-2px);
+}
+
+/* ===== TABELAS ===== */
+.table-custom {
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+}
+
+.table-custom thead th {
+    background: #6d30df !important;
+    color: white !important;
     border: none;
+    font-weight: bold;
+    padding: 15px;
+}
+
+.table-custom tbody td {
+    padding: 12px 15px;
+    vertical-align: middle;
+}
+
+/* ===== FORMULÁRIOS ===== */
+.form-control-custom {
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
     padding: 10px 15px;
-    font-weight: 500;
-    transition: background-color 0.2s;
-}
-.btn-secondary:hover {
-    background-color: #7f8c8d;
+    transition: all 0.3s;
 }
 
-/* Muda o Botão de Perigo (Vermelho) */
-.btn-danger {
-    background-color: #e74c3c;
-    border: none;
-    transition: background-color 0.2s;
-}
-.btn-danger:hover {
-    background-color: #c0392b;
+.form-control-custom:focus {
+    border-color: #5c34f0;
+    box-shadow: 0 0 0 0.2rem rgba(255,107,107,0.25);
 }
 
-/* Muda o Botão de Aviso (Amarelo) */
-.btn-warning {
-    background-color: #f39c12;
+/* ===== ALERTAS ===== */
+.alert-custom {
     border: none;
-    transition: background-color 0.2s;
+    border-radius: 10px;
+    border-left: 5px solid;
+    padding: 15px 20px;
 }
-.btn-warning:hover {
-    background-color: #e67e22;
+
+.alert-success-custom {
+    background: #d4edda;
+    border-left-color: #28a745;
+    color: #155724;
+}
+
+.alert-danger-custom {
+    background: #f8d7da;
+    border-left-color: #dc3545;
+    color: #721c24;
+}
+
+/* ===== HOME PAGE ESPECÍFICA ===== */
+.hero-section-custom {
+    background: white;
+    border-radius: 20px;
+    padding: 50px;
+    margin: 50px auto;
+    max-width: 600px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    text-align: center;
+}
+
+.btn-home-custom {
+    background: #e93ce0;
+    color: white;
+    border: none;
+    padding: 15px 30px;
+    margin: 10px;
+    border-radius: 10px;
+    font-weight: bold;
+    width: 200px;
+    transition: all 0.3s;
+    display: block;
+    text-decoration: none;
+}
+
+.btn-home-custom:hover {
+    background: #d75ce7;
+    transform: translateY(-3px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+    color: white;
+    text-decoration: none;
+}
+
+/* ===== FOOTER ===== */
+.footer-custom {
+    background: rgba(0,0,0,0.8);
+    color: white;
+    text-align: center;
+    padding: 20px;
+    margin-top: 30px;
+    border-radius: 10px;
 }
